@@ -1319,6 +1319,7 @@
           <h1>Dart Kratzer-Turnier</h1>
           <p>Schwarzwald-Edition • Leben-System</p>
         </div>
+        <span class="status-pill done" id="headerLiveSyncPill" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
 
       <div class="header-right">
@@ -3829,14 +3830,20 @@
 
     function updateLiveSyncUI() {
       const pill = document.getElementById('liveSyncStatusPill');
+      const headerPill = document.getElementById('headerLiveSyncPill');
       const btn = document.getElementById('liveSyncToggleBtn');
       const copyBtn = document.getElementById('copyTournamentLinkBtn');
       const infoBox = document.getElementById('liveSyncInfoBox');
       const idDisp = document.getElementById('liveSyncIdDisplay');
       if (!pill || !btn) return;
       if (liveSyncActive && liveSyncTournamentId) {
-        pill.textContent = liveSyncTargetBoard ? `Live (Board ${liveSyncTargetBoard})` : 'Live verbunden';
+        const statusText = liveSyncTargetBoard ? `Live (Board ${liveSyncTargetBoard})` : 'Live verbunden';
+        pill.textContent = statusText;
         pill.className = 'status-pill done';
+        if (headerPill) {
+          headerPill.textContent = `● ${statusText}`;
+          headerPill.style.display = 'inline-flex';
+        }
         btn.textContent = 'Live-Sync trennen';
         btn.className = 'btn btn-danger btn-sm';
         if (copyBtn) copyBtn.style.display = 'inline-flex';
@@ -3845,6 +3852,9 @@
       } else {
         pill.textContent = 'Lokal (Offline)';
         pill.className = 'status-pill free';
+        if (headerPill) {
+          headerPill.style.display = 'none';
+        }
         btn.textContent = '☁️ Live-Sync starten';
         btn.className = 'btn btn-primary btn-sm';
         if (copyBtn) copyBtn.style.display = 'none';
