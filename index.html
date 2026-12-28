@@ -3138,6 +3138,36 @@
     }
 
     function setScorerMode(mode) {
+      scorerMode = mode === 'dart' ? 'dart' : 'visit';
+      const visitBtn = document.getElementById('scorerModeVisitBtn');
+      const dartBtn = document.getElementById('scorerModeDartBtn');
+      const visitArea = document.getElementById('scorerVisitArea');
+      const dartArea = document.getElementById('scorerDartArea');
+      const dartSlots = document.getElementById('scorerDartSlots');
+      const bigDarts = document.getElementById('scorerBigDarts');
+      const inputVal = document.getElementById('scorerInputValue');
+
+      if (visitBtn) visitBtn.classList.toggle('active', scorerMode === 'visit');
+      if (dartBtn) dartBtn.classList.toggle('active', scorerMode === 'dart');
+      if (visitArea) visitArea.style.display = scorerMode === 'visit' ? 'flex' : 'none';
+      if (dartArea) dartArea.style.display = scorerMode === 'dart' ? 'flex' : 'none';
+      if (dartSlots) dartSlots.style.display = scorerMode === 'dart' ? 'flex' : 'none';
+      if (bigDarts) bigDarts.style.display = scorerMode === 'dart' ? 'flex' : 'none';
+      if (inputVal) inputVal.style.display = scorerMode === 'visit' ? 'block' : 'none';
+
+      renderBoardScorer();
+    }
+
+    function setScorerMult(mult) {
+      scorerMult = mult;
+      const m1 = document.getElementById('scorerMult1');
+      const m2 = document.getElementById('scorerMult2');
+      const m3 = document.getElementById('scorerMult3');
+      if (m1) m1.className = 'scorer-mult-btn' + (mult === 1 ? ' active-s' : '');
+      if (m2) m2.className = 'scorer-mult-btn' + (mult === 2 ? ' active-d' : '');
+      if (m3) m3.className = 'scorer-mult-btn' + (mult === 3 ? ' active-t' : '');
+    }
+
     function updateCurrentVisitLiveText() {
       const m = state.matches.find(x => x.id === activeScorerMatchId);
       if (!m) return;
