@@ -3849,7 +3849,19 @@
         const customRaw = localStorage.getItem('dart_kratzer_firebase_config');
         if (customRaw) firebaseConfig = JSON.parse(customRaw);
       } catch (e) {}
-      // 2. Fallback auf Umgebungs-Config
+      // 2. Fest eingebaute Standard-Config für Dart-Kratzer-Turnier 2027 (GitHub Pages)
+      if (!firebaseConfig) {
+        firebaseConfig = {
+          apiKey: "AIzaSyAWFdHNev9dsn6rJuZbyU3uvNWi4QJfsSs",
+          authDomain: "dart-kratzer-turnier-2027.firebaseapp.com",
+          projectId: "dart-kratzer-turnier-2027",
+          storageBucket: "dart-kratzer-turnier-2027.firebasestorage.app",
+          messagingSenderId: "966756509791",
+          appId: "1:966756509791:web:3d44324cd6f410b76e13ea",
+          measurementId: "G-7JZV2T6J3X"
+        };
+      }
+      // 3. Fallback auf Umgebungs-Config
       if (!firebaseConfig && typeof __firebase_config !== 'undefined') {
         try {
           firebaseConfig = JSON.parse(__firebase_config);
