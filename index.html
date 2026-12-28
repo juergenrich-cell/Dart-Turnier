@@ -1301,23 +1301,16 @@
       <div class="brand">
         <div class="brand-icon" title="Schwarzwald Dart Kratzer-Turnier">
           <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- Äußerer Dartboard-Ring in tiefem Schwarzwaldgrün -->
             <circle cx="32" cy="32" r="30" fill="#143624" stroke="#1e8e3e" stroke-width="3"/>
-            <!-- Innerer Ring -->
             <circle cx="32" cy="32" r="22" fill="#1b4332" stroke="#81c995" stroke-width="1.5" stroke-dasharray="4 3"/>
-            <!-- Stilisierter Schwarzwald-Bollenhut (weiße Krempe) -->
             <ellipse cx="32" cy="39" rx="18" ry="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-            <!-- Hutkrone -->
             <path d="M22 39C22 33.5 26.5 31 32 31C37.5 31 42 33.5 42 39H22Z" fill="#f1f5f9"/>
-            <!-- Typische rote Bollen -->
             <circle cx="23" cy="34" r="5" fill="#d93025" stroke="#ffffff" stroke-width="1"/>
             <circle cx="41" cy="34" r="5" fill="#d93025" stroke="#ffffff" stroke-width="1"/>
             <circle cx="32" cy="24" r="5.5" fill="#d93025" stroke="#ffffff" stroke-width="1"/>
             <circle cx="26" cy="27.5" r="4.8" fill="#ea4335" stroke="#ffffff" stroke-width="1"/>
             <circle cx="38" cy="27.5" r="4.8" fill="#ea4335" stroke="#ffffff" stroke-width="1"/>
-            <!-- Zentraler Bollen in der Mitte (Bullseye) -->
             <circle cx="32" cy="32" r="5.2" fill="#d93025" stroke="#ffffff" stroke-width="1.2"/>
-            <!-- Stilisieter Dartpfeil von oben rechts genau in den mittleren Bollen -->
             <path d="M51 11L32.5 31.5" stroke="#fdd663" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M47 9L52 10L53 15L49 13L47 9Z" fill="#fdd663"/>
           </svg>
@@ -1461,10 +1454,10 @@
           <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
               <h3 style="font-size:0.9rem; color:var(--text-main);">🎯 Schnellspiel (Freies Match / Training)</h3>
-              <span class="status-pill done">1–8 Spieler</span>
+              <span class="status-pill done">Gewinnsätze • Ohne Kratzer</span>
             </div>
             <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
-              Starte direkt ein normales Dart-Spiel ohne Turnier- und Kratzer-Regeln – perfekt zum Trainieren oder für eine schnelle Runde mit Freunden.
+              Starte direkt ein normales Dart-Spiel auf Gewinnsätze (First to X Legs) ohne Kratzer-Regeln – perfekt zum Trainieren oder für eine schnelle Runde mit Freunden.
             </p>
             <div class="form-row-3" style="margin-bottom:10px;">
               <div>
@@ -1485,6 +1478,18 @@
                 </select>
               </div>
               <div>
+                <label class="field-label" for="quickLegsToWin">Gewinnsätze (First to)</label>
+                <select id="quickLegsToWin">
+                  <option value="1">1 Leg (Einzelspiel)</option>
+                  <option value="2">2 Legs (Best of 3)</option>
+                  <option value="3" selected>3 Legs (Best of 5)</option>
+                  <option value="5">5 Legs (Best of 9)</option>
+                  <option value="7">7 Legs (Best of 13)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row-2" style="margin-bottom:10px;">
+              <div>
                 <label class="field-label" for="quickPlayerCount">Spieler (1–8)</label>
                 <select id="quickPlayerCount">
                   <option value="1">1 Spieler (Solo)</option>
@@ -1497,10 +1502,12 @@
                   <option value="8">8 Spieler</option>
                 </select>
               </div>
+              <div>
+                <label class="field-label" for="quickPlayerNames">Spielernamen (optional, Komma)</label>
+                <input type="text" id="quickPlayerNames" placeholder="z. B. Jürgen, Kumpel (leer = Spieler 1…)" />
+              </div>
             </div>
-            <label class="field-label" for="quickPlayerNames">Spielernamen (optional, mit Komma getrennt)</label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="quickPlayerNames" placeholder="z. B. Jürgen, Kumpel (leer = Spieler 1, Spieler 2…)" style="flex:1; min-width:200px;" />
+            <div style="display:flex; justify-content:flex-end;">
               <button class="btn btn-primary" type="button" onclick="startQuickGame()">▶ Schnellspiel starten</button>
             </div>
           </div>
@@ -1955,7 +1962,6 @@
               history: Array.isArray(parsed.history) ? parsed.history : [],
               lastRoundRematchCount: parsed.lastRoundRematchCount || 0
             };
-            // Verwaiste Rundennummer zurücksetzen, wenn noch keine Spiele existieren
             if (state.matches.length === 0 && state.history.length === 0) {
               state.currentRound = 0;
               state.currentWave = 1;
@@ -2084,7 +2090,6 @@
       state.settings.nachwurfEnabled = Boolean(document.getElementById('settingNachwurfEnabled').checked);
       if (elBoards) elBoards.value = boards;
 
-      // Noch nicht gestartete Live-Rechner auf neue Startpunkte / Out-Modus aktualisieren
       state.matches.forEach(m => {
         if (m.liveScoring && (!m.liveScoring.undoStack || m.liveScoring.undoStack.length === 0)) {
           m.liveScoring.startScore = startScore;
@@ -2671,11 +2676,9 @@
                     <div style="min-width:0;">
                       <div class="mp-name${isElim ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${isThrowing ? '<span class="mp-throw-badge">🎯 AM WURF</span>' : ''}</div>
                       ${liveVisitHtml}
-                      ${renderLivesVisual(p.scratches)}
+                      ${m.isQuickMatch ? `<div class="lives-text" style="margin-left:0;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches)}
                     </div>
-                    <button class="scratch-btn${isScratched ? ' is-scratched' : ''}" type="button" onclick="toggleScratch('${m.id}', '${pid}')">
-                      ${isScratched ? '↩ Zurück' : '✕ Kratzer'}
-                    </button>
+                    ${m.isQuickMatch ? '' : `<button class="scratch-btn${isScratched ? ' is-scratched' : ''}" type="button" onclick="toggleScratch('${m.id}', '${pid}')">${isScratched ? '↩ Zurück' : '✕ Kratzer'}</button>`}
                   </div>`;
               }).join('')}
             </div>
@@ -2765,7 +2768,7 @@
                     <div>
                       <div class="mp-name">${rankBadge}${escapeHtml(p.name)}${remPill}${isThrowing ? '<span class="mp-throw-badge">🎯 AM WURF</span>' : ''}</div>
                       ${liveVisitHtml}
-                      ${renderLivesVisual(p.scratches)}
+                      ${m.isQuickMatch ? `<div class="lives-text" style="margin-left:0;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches)}
                     </div>
                   </div>`;
               }).join('')}
@@ -2816,19 +2819,16 @@
 
       const allStats = [...playerStats.values()];
 
-      // 1. Meiste 180er / Höchster Wurf
       const best180 = [...allStats].sort((a, b) => (b.count180 - a.count180) || (b.highestVisit - a.highestVisit))[0];
       const award180Winner = best180 && best180.highestVisit > 0 ? best180.name : 'Noch kein Wurf';
       const award180Sub = best180 && best180.count180 > 0
         ? `${best180.count180}× 180 (Best: ${best180.highestVisit})`
         : (best180 && best180.highestVisit > 0 ? `Höchster: ${best180.highestVisit}` : '–');
 
-      // 2. Höchstes Checkout
       const bestCo = [...allStats].filter(s => s.highestCheckout > 0).sort((a, b) => b.highestCheckout - a.highestCheckout)[0];
       const awardCoWinner = bestCo ? bestCo.name : 'Noch kein Checkout';
       const awardCoSub = bestCo ? `${bestCo.highestCheckout} Finish` : '–';
 
-      // 3. Bester Turnier-Average
       const bestAvg = [...allStats]
         .filter(s => s.darts > 0)
         .map(s => ({ ...s, avg: (s.scored / s.darts) * 3 }))
@@ -2836,7 +2836,6 @@
       const awardAvgWinner = bestAvg ? bestAvg.name : 'Noch kein Wurf';
       const awardAvgSub = bestAvg ? `Avg ${bestAvg.avg.toFixed(1)} (${bestAvg.darts} Darts)` : '–';
 
-      // 4. Eiserne Nerven (wenigste Kratzer / meiste Leben)
       const activePlayers = getActivePlayers();
       const ironCandidate = [...activePlayers].sort((a, b) => (a.scratches - b.scratches) || a.name.localeCompare(b.name, 'de'))[0];
       const awardIronWinner = ironCandidate ? ironCandidate.name : '–';
@@ -2949,7 +2948,6 @@
 
     function getAllMatchesTableRows() {
       const rows = [];
-      // Aktuelle Runde zuerst
       if (state.currentRound > 0 && state.matches.length) {
         state.matches.forEach(m => {
           const live = m.liveScoring || null;
@@ -2973,7 +2971,6 @@
           });
         });
       }
-      // Abgeschlossene Runden aus der Historie
       state.history.forEach(h => {
         (h.matches || []).forEach(m => {
           rows.push({
@@ -3305,7 +3302,7 @@
       if (!m || isNaN(points) || points < 0 || points > 180 || IMPOSSIBLE.has(points)) return showToast(`Ungültig: ${points}`);
       const live = getMatchLiveData(m);
       if (live.legFinished) {
-        return showToast('Spiel ist bereits beendet! Bitte „Letzte kratzen & übernehmen“ klicken.');
+        return showToast(m.isQuickMatch ? 'Match ist bereits beendet!' : 'Spiel ist bereits beendet! Bitte „Letzte kratzen & übernehmen“ klicken.');
       }
       const currentIdx = live.activeIdx;
       const pid = m.playerIds[currentIdx];
@@ -3337,7 +3334,6 @@
         live.lastAction = `${pObj?.name}: ${points} (Rest ${newRem})`;
       }
 
-      // Wurf im Protokoll speichern
       const now = new Date();
       const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       let note = '';
@@ -3382,6 +3378,39 @@
           return;
         }
       }
+
+      // Wenn ein Spieler auscheckt -> im Schnellspiel +1 Leg werten
+      if (!bust && newRem === 0 && m.isQuickMatch) {
+        if (!m.quickLegs) m.quickLegs = {};
+        m.quickLegs[pid] = (m.quickLegs[pid] || 0) + 1;
+        const target = m.legsToWin || 1;
+        playBoardDoneSound(false);
+        if (m.quickLegs[pid] >= target) {
+          live.legFinished = true;
+          m.manualDone = true;
+          live.lastAction = `🏆 ${pObj?.name} gewinnt das Match (${m.quickLegs[pid]}/${target} Legs)!`;
+          showToast(`🏆 ${pObj?.name} gewinnt das Match!`);
+          saveState();
+          renderBoardScorer();
+          return;
+        } else {
+          showToast(`🎯 Leg für ${pObj?.name} (${m.quickLegs[pid]}/${target})! Nächstes Leg startet.`);
+          const nextLegStarter = (currentIdx + 1) % m.playerIds.length;
+          live.activeIdx = nextLegStarter;
+          live.lastAction = `Leg an ${pObj?.name} (${m.quickLegs[pid]}/${target}) • Neues Leg`;
+          live.undoStack = [];
+          live.nachwurfActive = false;
+          live.nachwurfRemaining = [];
+          live.legFinished = false;
+          m.playerIds.forEach(id => {
+            live.scores[id] = { remaining: live.startScore, darts: 0, scored: 0, last: '–' };
+          });
+          saveState();
+          renderBoardScorer();
+          return;
+        }
+      }
+
       // Wenn ein Spieler auscheckt -> nachfolgende Spieler bekommen einen Nachwurf (falls aktiviert)
       if (!bust && newRem === 0) {
         if (state.settings.nachwurfEnabled !== false) {
@@ -3408,7 +3437,6 @@
         return;
       }
 
-      // Sicherheits-Check: Falls bereits jemand 0 hat und der letzte Spieler geworfen hat, Spiel beenden
       const someoneCheckedOut = m.playerIds.some(id => live.scores[id]?.remaining === 0);
       if (someoneCheckedOut && currentIdx === m.playerIds.length - 1) {
         live.nachwurfActive = false;
@@ -3421,7 +3449,6 @@
         return;
       }
 
-      // Normaler Wechsel zum nächsten aktiven Spieler
       let nextIdx = (live.activeIdx + 1) % m.playerIds.length;
       let guard = 0;
       while (live.scores[m.playerIds[nextIdx]]?.remaining === 0 && guard < m.playerIds.length) {
@@ -3505,13 +3532,22 @@
       const m = state.matches.find(x => x.id === activeScorerMatchId);
       if (!m) return;
       const live = getMatchLiveData(m);
-      document.getElementById('scorerBoardTitle').textContent = `Board ${m.board} – Live-Rechner`;
+      document.getElementById('scorerBoardTitle').textContent = m.isQuickMatch
+        ? `Schnellspiel (${live.startScore}, First to ${m.legsToWin || 1})`
+        : `Board ${m.board} – Live-Rechner`;
       const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
-      if (scratchBtn) scratchBtn.textContent = scratchCount === 1 ? '✕ Letzten kratzen & übernehmen' : `✕ Letzte ${scratchCount} kratzen & übernehmen`;
+      if (scratchBtn) {
+        if (m.isQuickMatch) {
+          scratchBtn.style.display = 'none';
+        } else {
+          scratchBtn.style.display = 'inline-flex';
+          scratchBtn.textContent = scratchCount === 1 ? '✕ Letzten kratzen & übernehmen' : `✕ Letzte ${scratchCount} kratzen & übernehmen`;
+        }
+      }
       const activeName = getPlayerById(m.playerIds[live.activeIdx])?.name || '-';
       document.getElementById('scorerActiveLabel').textContent = live.legFinished
-        ? 'SPIEL BEENDET – Ergebnis übernehmen!'
+        ? (m.isQuickMatch ? 'MATCH BEENDET!' : 'SPIEL BEENDET – Ergebnis übernehmen!')
         : live.nachwurfActive
           ? `NACHWURF (${live.nachwurfRemaining.length} offen): ${activeName}`
           : `Am Wurf: ${activeName}`;
@@ -3519,12 +3555,13 @@
       document.getElementById('scorerLastAction').textContent = live.lastAction || '–';
       const pending = scorerMode === 'dart' ? scorerDartBuffer.reduce((s, d) => s + d.value, 0) : 0;
 
-      // Endplatzierung & Kratzer berechnen, sobald das Spiel beendet ist
       let rankedIds = [];
       let scratchSet = new Set();
       if (live.legFinished) {
-        rankedIds = [...m.playerIds].sort((a, b) => (live.scores[a]?.remaining ?? 0) - (live.scores[b]?.remaining ?? 0));
-        scratchSet = new Set(rankedIds.slice(Math.max(0, rankedIds.length - scratchCount)));
+        rankedIds = m.isQuickMatch
+          ? [...m.playerIds].sort((a, b) => ((m.quickLegs && m.quickLegs[b]) || 0) - ((m.quickLegs && m.quickLegs[a]) || 0))
+          : [...m.playerIds].sort((a, b) => (live.scores[a]?.remaining ?? 0) - (live.scores[b]?.remaining ?? 0));
+        scratchSet = m.isQuickMatch ? new Set() : new Set(rankedIds.slice(Math.max(0, rankedIds.length - scratchCount)));
       }
 
       document.getElementById('scorerPlayersGrid').innerHTML = m.playerIds.map((pid, idx) => {
@@ -3544,6 +3581,9 @@
           if (isScratch) {
             extraClass = 'is-scratch';
             badgeHtml = `<span class="scorer-status-badge scratch">#${rank} • ✕ Kratzer</span>`;
+          } else if (m.isQuickMatch && rank === 1) {
+            extraClass = 'is-checked';
+            badgeHtml = `<span class="scorer-status-badge checked">🏆 Sieger</span>`;
           } else if (s.remaining === 0) {
             extraClass = 'is-checked';
             badgeHtml = `<span class="scorer-status-badge checked">#${rank} • ✓ Fertig</span>`;
@@ -3561,19 +3601,37 @@
           }
         }
 
+        const legsHtml = m.isQuickMatch
+          ? `<div style="font-size:0.78rem; font-weight:800; color:var(--blue); margin-bottom:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>`
+          : '';
+
         return `<div class="scorer-player-card ${act?'active':''} ${extraClass}" onclick="scorerSelectPlayer(${idx})">
           ${badgeHtml}
           <div class="scorer-player-name">${escapeHtml(p?.name || 'Spieler')}</div>
+          ${legsHtml}
           <div class="scorer-player-rem" style="${bust?'color:var(--red);':''}">${bust?'BUST':rem}</div>
           <div class="scorer-checkout">${co}</div>
           <div class="scorer-meta">Avg ${avg} • Letzte: ${s.last}</div>
         </div>`;
       }).join('');
 
-      // Ergebnis-Streifen unter den Spielerkarten
       const summaryBar = document.getElementById('scorerSummaryBar');
       if (summaryBar) {
-        if (live.legFinished) {
+        if (live.legFinished && m.isQuickMatch) {
+          summaryBar.classList.add('active');
+          summaryBar.innerHTML = `
+            <div class="scorer-summary-title">Endstand – Schnellspiel (First to ${m.legsToWin || 1})</div>
+            <div class="scorer-summary-chips">
+              ${rankedIds.map((pid, i) => {
+                const name = getPlayerById(pid)?.name || 'Spieler';
+                const legsWon = (m.quickLegs && m.quickLegs[pid]) || 0;
+                const isWinner = legsWon >= (m.legsToWin || 1);
+                return `<span class="scorer-summary-chip ${isWinner ? 'first' : ''}">
+                  ${isWinner ? '🏆 ' : `<strong>${i + 1}.</strong> `}${escapeHtml(name)} (${legsWon} ${legsWon === 1 ? 'Leg' : 'Legs'})
+                </span>`;
+              }).join('')}
+            </div>`;
+        } else if (live.legFinished) {
           summaryBar.classList.add('active');
           summaryBar.innerHTML = `
             <div class="scorer-summary-title">Endstand &amp; Kratzer-Verteilung</div>
@@ -3593,7 +3651,6 @@
         }
       }
 
-      // Wurfverlauf-Tabelle im Live-Rechner aktualisieren
       const logTitle = document.getElementById('scorerLogTitle');
       const logContainer = document.getElementById('scorerLogContainer');
       const log = Array.isArray(live.throwLog) ? live.throwLog : [];
@@ -3644,12 +3701,10 @@
     function parseFirebaseConfigInput(rawText) {
       const text = String(rawText || '').trim();
       if (!text) return null;
-      // 1. Direkt als JSON versuchen
       try {
         const obj = JSON.parse(text);
         if (obj && obj.apiKey && obj.projectId) return obj;
       } catch (e) {}
-      // 2. Falls der komplette JS-Snippet aus Firebase eingefügt wurde (const firebaseConfig = { ... };)
       try {
         const cfgMatch = text.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/) || text.match(/(\{\s*["']?apiKey["']?[\s\S]*?\})/);
         const rawObj = cfgMatch ? cfgMatch[1] : (text.match(/\{[\s\S]*\}/)?.[0] || '');
@@ -3819,26 +3874,28 @@
     function startQuickGame() {
       const startScore = parseInt(document.getElementById('quickStartScore')?.value, 10) || 501;
       const outMode = document.getElementById('quickOutMode')?.value || 'double';
+      const legsToWin = parseInt(document.getElementById('quickLegsToWin')?.value, 10) || 3;
       const count = Math.max(1, Math.min(8, parseInt(document.getElementById('quickPlayerCount')?.value, 10) || 2));
       const namesRaw = (document.getElementById('quickPlayerNames')?.value || '').trim();
       const customNames = namesRaw
         ? namesRaw.split(/[,;\n]+/).map(s => normalizeName(s)).filter(Boolean)
         : [];
 
-      // Spielerliste für das Schnellspiel aufbauen
       const quickPlayers = [];
+      const quickLegs = {};
       for (let i = 0; i < count; i++) {
         const name = customNames[i] || `Spieler ${i + 1}`;
+        const pid = 'q_' + i + '_' + Date.now().toString(36);
         quickPlayers.push({
-          id: 'q_' + i + '_' + Date.now().toString(36),
+          id: pid,
           name,
           scratches: 0,
           eliminatedRound: null,
           lastOpponents: []
         });
+        quickLegs[pid] = 0;
       }
 
-      // Einstellungen & Zustand für das freie Match setzen
       state.settings.startScore = startScore;
       state.settings.outMode = outMode;
       state.settings.groupSize = Math.min(6, Math.max(2, count));
@@ -3854,14 +3911,17 @@
         board: 1,
         playerIds: quickPlayers.map(p => p.id),
         scratchedIds: [],
-        manualDone: false
+        manualDone: false,
+        isQuickMatch: true,
+        legsToWin,
+        quickLegs
       }];
 
       syncSettingsUI();
       saveState();
       renderAll();
       openBoardScorer(matchId);
-      showToast(`🎯 Schnellspiel (${startScore} ${outMode === 'single' ? 'Single' : outMode === 'master' ? 'Master' : 'Double'} Out) gestartet!`);
+      showToast(`🎯 Schnellspiel (${startScore} ${outMode === 'single' ? 'Single' : outMode === 'master' ? 'Master' : 'Double'} Out • First to ${legsToWin}) gestartet!`);
     }
 
     function simulateCurrentRound() {
@@ -3881,7 +3941,6 @@
 
       openMatches.forEach(m => {
         const live = getMatchLiveData(m);
-        // Falls das Leg schon im Rechner angefangen wurde, aber noch nicht fertig ist, spielen wir es zu Ende
         let safety = 0;
         while (!live.legFinished && safety < 200) {
           safety++;
@@ -3891,7 +3950,6 @@
           const pObj = getPlayerById(pid);
           if (!pd) break;
 
-          // Realistischen Wurf ermitteln
           let points = 0;
           const rem = pd.remaining;
           if (rem <= 60 && Math.random() < 0.45) {
@@ -3902,7 +3960,6 @@
             points = rem;
           } else {
             points = commonVisits[Math.floor(Math.random() * commonVisits.length)];
-            // Bei niedrigem Rest vermeiden, zu oft sinnlos zu überwerfen
             if (points > rem && Math.random() < 0.65) {
               points = Math.max(0, Math.floor(Math.random() * Math.min(rem + 1, 60)));
             }
@@ -3976,7 +4033,6 @@
           }
         }
 
-        // Kratzer automatisch an die Spieler mit dem höchsten Restscore verteilen
         const count = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
         const losers = [...m.playerIds]
           .sort((a, b) => (live.scores[b]?.remaining ?? 0) - (live.scores[a]?.remaining ?? 0))
@@ -4028,12 +4084,10 @@
     async function ensureFirebase() {
       if (db && currentUser) return true;
       let firebaseConfig = null;
-      // 1. Zuerst benutzerdefinierte Config aus den Einstellungen (localStorage) prüfen
       try {
         const customRaw = localStorage.getItem('dart_kratzer_firebase_config');
         if (customRaw) firebaseConfig = JSON.parse(customRaw);
       } catch (e) {}
-      // 2. Fest eingebaute Standard-Config für Dart-Kratzer-Turnier 2027 (GitHub Pages)
       if (!firebaseConfig) {
         firebaseConfig = {
           apiKey: "AIzaSyAWFdHNev9dsn6rJuZbyU3uvNWi4QJfsSs",
@@ -4045,7 +4099,6 @@
           measurementId: "G-7JZV2T6J3X"
         };
       }
-      // 3. Fallback auf Umgebungs-Config
       if (!firebaseConfig && typeof __firebase_config !== 'undefined') {
         try {
           firebaseConfig = JSON.parse(__firebase_config);
@@ -4105,7 +4158,6 @@
       const ref = getTournamentDocRef(tid);
       unsubscribeSnapshot = onSnapshot(ref, (snap) => {
         if (!snap.exists()) {
-          // Neues Turnier -> aktuellen Stand initial hochladen
           window._pushLiveSyncState(state);
           return;
         }
@@ -4154,7 +4206,6 @@
       showToast('Live-Sync gestartet! Du kannst jetzt Board-Links teilen.');
     };
 
-    // Automatisch verbinden, wenn ?tid=... in der URL steht
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const tid = params.get('tid');
