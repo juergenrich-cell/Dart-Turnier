@@ -1893,9 +1893,12 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (liveSyncActive && typeof window._pushLiveSyncState === 'function') {
+          window._pushLiveSyncState(state);
+        }
         const hint = document.getElementById('settingsSaveHint');
         if (hint) {
-          hint.textContent = 'Gespeichert';
+          hint.textContent = liveSyncActive ? 'Live synchronisiert' : 'Gespeichert';
           clearTimeout(window._saveHintTimer);
           window._saveHintTimer = setTimeout(() => { hint.textContent = 'Auto-Save aktiv'; }, 1200);
         }
@@ -3109,20 +3112,19 @@
       document.getElementById('scorerMult2').className = 'scorer-mult-btn' + (m===2?' active-d':'');
       document.getElementById('scorerMult3').className = 'scorer-mult-btn' + (m===3?' active-t':'');
     }
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (liveSyncActive && typeof window._pushLiveSyncState === 'function') {
-          window._pushLiveSyncState(state);
-        }
-        const hint = document.getElementById('settingsSaveHint');
-        if (hint) {
-          hint.textContent = liveSyncActive ? 'Live synchronisiert' : 'Gespeichert';
-          clearTimeout(window._saveHintTimer);
-          window._saveHintTimer = setTimeout(() => { hint.textContent = 'Auto-Save aktiv'; }, 1200);
-        }
-      } catch (e) {
-        console.error('Speichern fehlgeschlagen:', e);
+
+    function addScorerDart(n) {
+      if (scorerDartBuffer.length >= 3) return;
+      let val = n, label = n === 0 ? '0' : (n === 25 ? '25' : (n === 50 ? 'Bull' : String(n)));
+      if (n >= 1 && n <= 20) {
+        val = n * scorerMult;
+        label = (scorerMult === 3 ? 'T' : (scorerMult === 2 ? 'D' : '')) + n;
+      }
+      scorerDartBuffer.push({ value: val, label });
+      setScorerMult(1);
+      updateScorerDartDisplay();
+      if (scorerDartBuffer.length === 3) {
+        setTimeout(() => commitScorerDartBuffer(), 180);
       }
     }
 
