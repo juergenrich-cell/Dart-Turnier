@@ -1457,6 +1457,54 @@
             <button class="btn btn-danger" onclick="openResetModal()">Turnier zurücksetzen</button>
           </div>
 
+          <!-- Schnellspiel (Training / Lockeres Match 1-8 Spieler) -->
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+              <h3 style="font-size:0.9rem; color:var(--text-main);">🎯 Schnellspiel (Freies Match / Training)</h3>
+              <span class="status-pill done">1–8 Spieler</span>
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+              Starte direkt ein normales Dart-Spiel ohne Turnier- und Kratzer-Regeln – perfekt zum Trainieren oder für eine schnelle Runde mit Freunden.
+            </p>
+            <div class="form-row-3" style="margin-bottom:10px;">
+              <div>
+                <label class="field-label" for="quickStartScore">Spielmodus</label>
+                <select id="quickStartScore">
+                  <option value="301">301</option>
+                  <option value="501" selected>501</option>
+                  <option value="701">701</option>
+                  <option value="1001">1001</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="quickOutMode">Out-Modus</label>
+                <select id="quickOutMode">
+                  <option value="single">Single Out</option>
+                  <option value="double" selected>Double Out</option>
+                  <option value="master">Master Out</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="quickPlayerCount">Spieler (1–8)</label>
+                <select id="quickPlayerCount">
+                  <option value="1">1 Spieler (Solo)</option>
+                  <option value="2" selected>2 Spieler</option>
+                  <option value="3">3 Spieler</option>
+                  <option value="4">4 Spieler</option>
+                  <option value="5">5 Spieler</option>
+                  <option value="6">6 Spieler</option>
+                  <option value="7">7 Spieler</option>
+                  <option value="8">8 Spieler</option>
+                </select>
+              </div>
+            </div>
+            <label class="field-label" for="quickPlayerNames">Spielernamen (optional, mit Komma getrennt)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="quickPlayerNames" placeholder="z. B. Jürgen, Kumpel (leer = Spieler 1, Spieler 2…)" style="flex:1; min-width:200px;" />
+              <button class="btn btn-primary" type="button" onclick="startQuickGame()">▶ Schnellspiel starten</button>
+            </div>
+          </div>
+
           <!-- Live-Sync für mehrere Boards / Tablets -->
           <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
@@ -3730,6 +3778,7 @@
         btn.className = 'btn btn-primary btn-sm';
         if (copyBtn) copyBtn.style.display = 'none';
         if (infoBox) infoBox.style.display = 'none';
+        if (idDisp) idDisp.textContent = '–';
       }
     }
 
@@ -3740,24 +3789,20 @@
       if (boardNum) url.searchParams.set('board', String(boardNum));
       else url.searchParams.delete('board');
       const link = url.toString();
-      const ta = document.createElement('textarea');
-      ta.value = link;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(boardNum ? `Link für Board ${boardNum} kopiert!` : 'Turnier-Link kopiert!');
-      } catch (e) {
-        showToast('Konnte Link nicht kopieren.');
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(link)
+          .then(() => showToast(boardNum ? `Board-${boardNum}-Link kopiert!` : 'Turnier-Link kopiert!'))
+          .catch(() => showToast('Link: ' + link));
+      } else {
+        showToast('Link: ' + link);
       }
-      document.body.removeChild(ta);
     }
 
     function toggleLiveSync() {
       if (typeof window._toggleLiveSyncInternal === 'function') {
         window._toggleLiveSyncInternal();
       } else {
-        showToast('Live-Sync wird noch geladen...');
+        showToast('Live-Sync Modul wird noch geladen...');
       }
     }
 
@@ -3768,6 +3813,55 @@
       renderAllBoardsView();
       renderRanking();
       renderHistory();
+      updateLiveSyncUI();
+    }
+
+    function startQuickGame() {
+      const startScore = parseInt(document.getElementById('quickStartScore')?.value, 10) || 501;
+      const outMode = document.getElementById('quickOutMode')?.value || 'double';
+      const count = Math.max(1, Math.min(8, parseInt(document.getElementById('quickPlayerCount')?.value, 10) || 2));
+      const namesRaw = (document.getElementById('quickPlayerNames')?.value || '').trim();
+      const customNames = namesRaw
+        ? namesRaw.split(/[,;\n]+/).map(s => normalizeName(s)).filter(Boolean)
+        : [];
+
+      // Spielerliste für das Schnellspiel aufbauen
+      const quickPlayers = [];
+      for (let i = 0; i < count; i++) {
+        const name = customNames[i] || `Spieler ${i + 1}`;
+        quickPlayers.push({
+          id: 'q_' + i + '_' + Date.now().toString(36),
+          name,
+          scratches: 0,
+          eliminatedRound: null,
+          lastOpponents: []
+        });
+      }
+
+      // Einstellungen & Zustand für das freie Match setzen
+      state.settings.startScore = startScore;
+      state.settings.outMode = outMode;
+      state.settings.groupSize = Math.min(6, Math.max(2, count));
+      state.settings.scratchesPerGroup = 1;
+      state.players = quickPlayers;
+      state.currentRound = 1;
+      state.currentWave = 1;
+      state.history = [];
+      const matchId = 'm_quick_' + Date.now();
+      state.matches = [{
+        id: matchId,
+        wave: 1,
+        board: 1,
+        playerIds: quickPlayers.map(p => p.id),
+        scratchedIds: [],
+        manualDone: false
+      }];
+
+      syncSettingsUI();
+      saveState();
+      renderAll();
+      openBoardScorer(matchId);
+      showToast(`🎯 Schnellspiel (${startScore} ${outMode === 'single' ? 'Single' : outMode === 'master' ? 'Master' : 'Double'} Out) gestartet!`);
     }
 
     function simulateCurrentRound() {
