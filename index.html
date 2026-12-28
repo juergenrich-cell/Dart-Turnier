@@ -2636,6 +2636,12 @@
           : isWaveActive
             ? '<span class="status-pill running">Aktiv</span>'
             : '<span class="status-pill waiting">Wartet</span>';
+        const currentVisitRound = (live && Array.isArray(live.throwLog))
+          ? Math.floor(live.throwLog.length / Math.max(1, m.playerIds.length)) + 1
+          : 1;
+        const roundBadge = (live && !live.legFinished && !done)
+          ? `<span class="status-pill free">Aufnahme ${currentVisitRound}</span>`
+          : '';
         const linkBtn = liveSyncActive
           ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})" title="QR-Code für Tablet anzeigen">📱 QR</button>
              <button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})" title="Board-Link für Tablet kopieren">🔗</button>`
@@ -2647,6 +2653,7 @@
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${linkBtn}
                 <button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button>
+                ${roundBadge}
                 ${statusPill}
               </div>
             </div>
@@ -2732,6 +2739,12 @@
           playerIds.sort((a, b2) => (live.scores[a]?.remaining ?? 0) - (live.scores[b2]?.remaining ?? 0));
         }
         const flashClass = lastFlashedBoardIds.has(m.id) ? ' board-flash' : '';
+        const currentVisitRound = (live && Array.isArray(live.throwLog))
+          ? Math.floor(live.throwLog.length / Math.max(1, m.playerIds.length)) + 1
+          : 1;
+        const roundBadge = (live && !live.legFinished && !done)
+          ? `<span class="status-pill free">Aufnahme ${currentVisitRound}</span>`
+          : '';
         const linkBtn = liveSyncActive
           ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})" title="QR-Code für Tablet anzeigen">📱 QR</button>
              <button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})" title="Board-Link für Tablet kopieren">🔗</button>`
@@ -2741,7 +2754,10 @@
           <div class="tv-board-card${done ? ' status-fertig' : ''}${flashClass}">
             <div class="tv-board-header">
               <span class="tv-board-num">Board ${b}</span>
-              <span class="status-pill ${done ? 'done' : 'running'}">${done ? 'Fertig' : 'Aktiv'}</span>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                ${roundBadge}
+                <span class="status-pill ${done ? 'done' : 'running'}">${done ? 'Fertig' : 'Aktiv'}</span>
+              </div>
             </div>
             <div class="tv-board-body">
               ${playerIds.map((pid, idx) => {
@@ -3532,10 +3548,10 @@
       const m = state.matches.find(x => x.id === activeScorerMatchId);
       if (!m) return;
       const live = getMatchLiveData(m);
+      const currentVisitRound = Math.floor((live.throwLog ? live.throwLog.length : 0) / Math.max(1, m.playerIds.length)) + 1;
       document.getElementById('scorerBoardTitle').textContent = m.isQuickMatch
-        ? `Schnellspiel (${live.startScore}, First to ${m.legsToWin || 1})`
-        : `Board ${m.board} – Live-Rechner`;
-      const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
+        ? `Schnellspiel (${live.startScore}, First to ${m.legsToWin || 1}) • Aufnahme ${currentVisitRound}`
+        : `Board ${m.board} – Live-Rechner • Aufnahme ${currentVisitRound}`;
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
       if (scratchBtn) {
         if (m.isQuickMatch) {
