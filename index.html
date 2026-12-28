@@ -3183,6 +3183,8 @@
         live.currentVisitText = scorerInputStr ? `${scorerInputStr} Punkte` : '';
       }
       saveState();
+      renderCurrentRound();
+      renderAllBoardsView();
     }
 
     function addScorerDart(n) {
