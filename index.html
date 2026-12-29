@@ -319,11 +319,11 @@
     .board-card.board-done, .tv-board-card.status-fertig { border-color: var(--green); }
     .board-card-header, .tv-board-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
     .board-title, .tv-board-num { font-size: 1.05rem; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
-    .board-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
-    .board-done .board-dot { background: var(--green); }
-    .board-players, .tv-board-body { display: flex; flex-direction: column; gap: 8px; }
-
-    .match-player { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; }
+    .match-player { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; }
+    .match-player-info { min-width: 0; flex: 1; }
+    .match-player-actions { display: flex; flex-direction: column; align-items: stretch; gap: 5px; flex-shrink: 0; width: 92px; }
+    .match-player-actions .absent-btn,
+    .match-player-actions .scratch-btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; }
     .match-player.scratched { border-color: var(--red); background: var(--red-glow); }
     .match-player.is-throwing { border-color: var(--green); background: var(--green-glow); box-shadow: 0 0 12px var(--green-glow); }
     .mp-throw-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green); color: var(--green-text-on); margin-left: 6px; vertical-align: middle; }
@@ -1654,15 +1654,15 @@
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
                 return `
                   <div class="match-player${isScratched ? ' scratched' : ''}${isAbsent ? ' is-absent' : ''}${isThrowing ? ' is-throwing' : ''}">
-                    <div style="min-width:0;">
+                    <div class="match-player-info">
                       <div class="mp-name${isElim ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>
                       ${liveVisitHtml}
                       ${legsInfo}
                     </div>
-                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
-                      ${m.isQuickMatch ? '' : `<button class="absent-btn ro-hide${isAbsent ? ' is-absent' : ''}" type="button" onclick="toggleAbsent('${m.id}', '${pid}')" title="Nicht angetreten – überspringen">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>`}
-                      ${m.isQuickMatch ? '' : `<button class="scratch-btn${isScratched ? ' is-scratched' : ''}" type="button" onclick="toggleScratch('${m.id}', '${pid}')">${isScratched ? '↩ Zurück' : '✕ Kratzer'}</button>`}
-                    </div>
+                    ${m.isQuickMatch ? '' : `<div class="match-player-actions">
+                      <button class="absent-btn ro-hide${isAbsent ? ' is-absent' : ''}" type="button" onclick="toggleAbsent('${m.id}', '${pid}')" title="Nicht angetreten – überspringen">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>
+                      <button class="scratch-btn${isScratched ? ' is-scratched' : ''}" type="button" onclick="toggleScratch('${m.id}', '${pid}')">${isScratched ? '↩ Zurück' : '✕ Kratzer'}</button>
+                    </div>`}
                   </div>`;
               }).join('')}
             </div>
