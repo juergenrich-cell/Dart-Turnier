@@ -1318,16 +1318,29 @@
         reader.onload = e => {
           let rows = [];
           try {
-            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            const ws = wb.Sheets[wb.SheetNames[0]];
-            rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).map(r => (Array.isArray(r) ? r : [r]).map(c => normalizeName(c))).filter(r => r.some(c => c !== ''));
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: 'array', cellDates: false });
+            if (!wb.SheetNames || !wb.SheetNames.length) {
+              return showImportError('In der Excel-Datei wurde kein Tabellenblatt gefunden.');
+            }
+            const firstSheetName = wb.SheetNames[0];
+            const ws = wb.Sheets[firstSheetName];
+            if (!ws) {
+              return showImportError(`Das Tabellenblatt „${firstSheetName}“ konnte nicht gelesen werden.`);
+            }
+            const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
+            rows = rawRows
+              .map(r => (Array.isArray(r) ? r : [r]).map(c => normalizeName(c)))
+              .filter(r => r.some(c => c !== ''));
           } catch (err) {
             console.error('Excel Parse Error:', err);
-            return showImportError('Excel-Datei konnte nicht gelesen werden.');
+            const detail = err && err.message ? ` (${err.message})` : '';
+            return showImportError('Excel-Datei konnte nicht gelesen werden.' + detail);
           }
           if (!rows.length) return showImportError('Die Excel-Datei ist leer.');
           openImportPreview(rows, file.name);
         };
+        reader.onerror = () => showImportError('Die Datei konnte vom Browser nicht geöffnet werden.');
         reader.readAsArrayBuffer(file);
         return;
       }
@@ -1337,6 +1350,7 @@
         if (!rows.length) return showImportError('Keine gültigen Zeilen gefunden.');
         openImportPreview(rows, file.name);
       };
+      reader.onerror = () => showImportError('Die Datei konnte vom Browser nicht geöffnet werden.');
       reader.readAsText(file, 'UTF-8');
     }
 
