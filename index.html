@@ -66,6 +66,12 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Nur-Lesen / Zuschauer-Modus */
+    body.read-only-mode .ro-hide { display: none !important; }
+    body.read-only-mode .scratch-btn { display: none !important; }
+    body.read-only-mode .tv-board-footer { display: none !important; }
+    body.read-only-mode .tab-btn[data-tab="setup"] { display: none !important; }
+
     .app-header {
       position: sticky;
       top: 0;
@@ -272,6 +278,7 @@
     }
     .status-pill.done { background: var(--green-glow); color: var(--green); border-color: rgba(129, 201, 149, 0.45); }
     .status-pill.running { background: var(--amber-glow); color: var(--amber); border-color: rgba(253, 214, 99, 0.45); }
+    .status-pill.readonly { background: rgba(138, 180, 248, 0.18); color: var(--blue); border-color: rgba(138, 180, 248, 0.45); }
     .status-pill.free, .status-pill.waiting { background: var(--bg-surface-2); color: var(--text-muted); border-color: var(--border); }
 
     .dropzone {
@@ -660,6 +667,7 @@
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn btn-primary btn-sm" id="liveSyncToggleBtn" onclick="toggleLiveSync()">☁️ Live-Sync starten</button>
               <button class="btn btn-secondary btn-sm" id="copyTournamentLinkBtn" style="display:none;" onclick="copyLiveSyncLink(null)">🔗 Turnier-Link kopieren</button>
+              <button class="btn btn-secondary btn-sm" id="viewerQrBtn" style="display:none;" onclick="openViewerQrModal()">👁️ Zuschauer-QR (Nur Lesen)</button>
             </div>
 
             <details id="firebaseConfigDetails" style="margin:10px 0; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px;">
@@ -769,7 +777,7 @@
             <h2 class="panel-title" id="currentRoundTitle">Noch keine Runde aktiv</h2>
             <span class="status-pill running" id="roundStatusPill" style="display:none;"></span>
           </div>
-          <div class="btn-row">
+          <div class="btn-row ro-hide">
             <button class="btn btn-amber btn-sm" onclick="simulateCurrentRound()">⚡ Runde simulieren</button>
             <button class="btn btn-primary btn-sm" onclick="drawNewRound()">Neue Runde auslosen</button>
           </div>
@@ -789,7 +797,7 @@
             <button class="btn btn-secondary btn-sm" onclick="setBoardFilter('all')">Alle</button>
             <button class="btn btn-secondary btn-sm" onclick="setBoardFilter('occupied')">Belegt</button>
             <button class="btn btn-secondary btn-sm" onclick="setBoardFilter('free')">Frei</button>
-            <button class="btn btn-amber btn-sm" onclick="simulateCurrentRound()">⚡ Runde simulieren</button>
+            <button class="btn btn-amber btn-sm ro-hide" onclick="simulateCurrentRound()">⚡ Runde simulieren</button>
             <button class="btn btn-primary btn-sm" onclick="toggleTvMode()">📺 TV-Modus</button>
           </div>
         </div>
@@ -825,7 +833,7 @@
       <div class="panel">
         <div class="panel-header">
           <h2 class="panel-title">Spiel-Tabelle &amp; Runden-Historie</h2>
-          <div class="btn-row">
+          <div class="btn-row ro-hide">
             <button class="btn btn-secondary btn-sm" onclick="exportMatchesCsv()">↓ Spiele (CSV)</button>
             <button class="btn btn-primary btn-sm" onclick="exportMatchesExcel()">↓ Spiele (Excel)</button>
             <button class="btn btn-secondary btn-sm" onclick="exportThrowLogCsv()">↓ Alle Würfe (CSV)</button>
@@ -994,6 +1002,7 @@
     let boardFilter = 'all', rankFilter = 'all', participantListCollapsed = false, audioCtx = null;
     const lastFlashedBoardIds = new Set();
     let pendingImport = { sourceLabel: '', rows: [] };
+    let isReadOnlyMode = false;
 
     function escapeHtml(str) {
       const div = document.createElement('div');
@@ -1057,6 +1066,7 @@
     }
 
     function saveState() {
+      if (isReadOnlyMode) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (liveSyncActive && typeof window._pushLiveSyncState === 'function') window._pushLiveSyncState(state);
@@ -1107,6 +1117,7 @@
     }
 
     function switchTab(tab) {
+      if (isReadOnlyMode && tab === 'setup') tab = 'round';
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + tab));
       renderAll();
@@ -1130,6 +1141,7 @@
     }
 
     function updateSettings() {
+      if (isReadOnlyMode) return;
       const lives = parseInt(document.getElementById('settingLives')?.value, 10) || 4;
       const boards = Math.max(1, Math.min(32, parseInt(document.getElementById('settingBoards')?.value, 10) || 8));
       const groupSize = parseInt(document.getElementById('settingGroupSize')?.value, 10) || 2;
@@ -1166,6 +1178,7 @@
     function normalizeName(str) { return String(str || '').trim().replace(/\s+/g, ' '); }
 
     function addSinglePlayer() {
+      if (isReadOnlyMode) return;
       const input = document.getElementById('singlePlayerInput');
       const name = normalizeName(input.value);
       if (!name) return;
@@ -1175,6 +1188,7 @@
     }
 
     function addPlayersWithDuplicateCheck(candidateNames) {
+      if (isReadOnlyMode) return;
       const existing = new Set(state.players.map(p => p.name.toLowerCase()));
       let added = 0, dup = 0;
       for (const raw of candidateNames) {
@@ -1190,6 +1204,7 @@
     }
 
     function importBulkPlayers() {
+      if (isReadOnlyMode) return;
       const ta = document.getElementById('bulkPlayersInput');
       const raw = ta.value;
       if (!raw.trim()) return;
@@ -1319,6 +1334,7 @@
     }
 
     function fillDemoPlayers(count) {
+      if (isReadOnlyMode) return;
       const base = ['Lukas','Max','Leon','Paul','Jonas','Felix','Tim','David','Anna','Laura','Marie','Sophie','Julia','Sarah','Lisa','Lena'];
       for (let i = 1; i <= count && state.players.length < MAX_PLAYERS; i++) {
         state.players.push({ id: generateId(), name: `${base[(i - 1) % base.length]} ${i > base.length ? Math.ceil(i / base.length) : ''}`.trim(), scratches: 0, eliminatedRound: null, lastOpponents: [] });
@@ -1326,8 +1342,8 @@
       saveState(); renderAll();
     }
 
-    function removePlayer(id) { state.players = state.players.filter(p => p.id !== id); saveState(); renderAll(); }
-    function clearAllPlayers() { state.players = []; state.currentRound = 0; state.currentWave = 1; state.matches = []; state.history = []; saveState(); renderAll(); }
+    function removePlayer(id) { if (isReadOnlyMode) return; state.players = state.players.filter(p => p.id !== id); saveState(); renderAll(); }
+    function clearAllPlayers() { if (isReadOnlyMode) return; state.players = []; state.currentRound = 0; state.currentWave = 1; state.matches = []; state.history = []; saveState(); renderAll(); }
 
     function getActivePlayers() { return state.players.filter(p => p.scratches < state.settings.maxLives); }
     function getPlayerById(id) { return state.players.find(p => p.id === id); }
@@ -1335,8 +1351,8 @@
     function getMatchesForWave(w) { return state.matches.filter(m => (m.wave || 1) === w); }
     function isMatchDone(m) { return m.scratchedIds.length > 0 || Boolean(m.manualDone); }
     function isWaveDone(w) { const ms = getMatchesForWave(w); return ms.length > 0 && ms.every(isMatchDone); }
-    function setCurrentWave(w) { state.currentWave = w; saveState(); renderAll(); }
-    function advanceToNextWave() { if (state.currentWave < getTotalWaves()) { state.currentWave += 1; saveState(); renderAll(); } }
+    function setCurrentWave(w) { state.currentWave = w; if (!isReadOnlyMode) saveState(); renderAll(); }
+    function advanceToNextWave() { if (state.currentWave < getTotalWaves()) { state.currentWave += 1; if (!isReadOnlyMode) saveState(); renderAll(); } }
 
     function shuffle(arr) {
       const a = [...arr];
@@ -1358,6 +1374,7 @@
     }
 
     function drawNewRound() {
+      if (isReadOnlyMode) return;
       const active = getActivePlayers();
       if (active.length < 2) return showToast('Mindestens 2 aktive Spieler benötigt!');
       if (state.currentRound > 0 && state.matches.length) {
@@ -1395,6 +1412,7 @@
     }
 
     function toggleScratch(matchId, playerId) {
+      if (isReadOnlyMode) return;
       const match = state.matches.find(m => m.id === matchId);
       const player = getPlayerById(playerId);
       if (!match || !player) return;
@@ -1413,6 +1431,7 @@
     }
 
     function markBoardDone(matchId) {
+      if (isReadOnlyMode) return;
       const match = state.matches.find(m => m.id === matchId);
       if (!match) return;
       match.manualDone = !match.manualDone;
@@ -1431,13 +1450,15 @@
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    function openResetModal() { document.getElementById('resetModal').classList.add('open'); }
+    function openResetModal() { if (isReadOnlyMode) return; document.getElementById('resetModal').classList.add('open'); }
     function resetScoresOnly() {
+      if (isReadOnlyMode) return;
       state.players.forEach(p => { p.scratches = 0; p.eliminatedRound = null; p.lastOpponents = []; });
       state.currentRound = 0; state.currentWave = 1; state.matches = []; state.history = [];
       saveState(); closeModal('resetModal'); renderAll();
     }
     function resetEverything() {
+      if (isReadOnlyMode) return;
       localStorage.removeItem(STORAGE_KEY);
       state = { settings: { maxLives: 4, boards: 8, groupSize: 2, startScore: 501, outMode: 'double', scratchesPerGroup: 2, avoidRematches: true, soundEnabled: true, nachwurfEnabled: true }, players: [], currentRound: 0, currentWave: 1, matches: [], history: [], lastRoundRematchCount: 0 };
       syncSettingsUI(); closeModal('resetModal'); renderAll();
@@ -1526,14 +1547,15 @@
         if (live && live.legFinished) playerIds.sort((a, b) => (live.scores[a]?.remaining ?? 0) - (live.scores[b]?.remaining ?? 0));
         const flashClass = lastFlashedBoardIds.has(m.id) ? ' board-flash' : '';
         const statusPill = done ? '<span class="status-pill done">Fertig</span>' : isWaveActive ? '<span class="status-pill running">Aktiv</span>' : '<span class="status-pill waiting">Wartet</span>';
-        const linkBtn = liveSyncActive ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
+        const linkBtn = (!isReadOnlyMode && liveSyncActive) ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
+        const calcBtn = isReadOnlyMode ? '' : `<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button>`;
         return `
           <div class="board-card${done ? ' board-done' : ''}${flashClass}">
             <div class="board-card-header">
               <span class="board-title"><span class="board-dot"></span>Board ${m.board}</span>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${linkBtn}
-                <button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button>
+                ${calcBtn}
                 <span class="status-pill free">Aufnahme ${aufnahmeNum}</span>
                 ${statusPill}
               </div>
@@ -1594,7 +1616,7 @@
         const playerIds = [...m.playerIds];
         if (live && live.legFinished) playerIds.sort((a, b2) => (live.scores[a]?.remaining ?? 0) - (live.scores[b2]?.remaining ?? 0));
         const flashClass = lastFlashedBoardIds.has(m.id) ? ' board-flash' : '';
-        const linkBtn = liveSyncActive ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
+        const linkBtn = (!isReadOnlyMode && liveSyncActive) ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
         cards.push(`
           <div class="tv-board-card${done ? ' status-fertig' : ''}${flashClass}">
             <div class="tv-board-header">
@@ -1749,6 +1771,7 @@
     }
 
     function openBoardScorer(matchId) {
+      if (isReadOnlyMode) return showToast('Zuschauer-Modus (Nur Lesen)');
       const m = state.matches.find(x => x.id === matchId); if (!m) return;
       activeScorerMatchId = matchId; scorerInputStr = ''; scorerDartBuffer = []; setScorerMult(1);
       const grid = document.getElementById('scorerDartNumsGrid');
@@ -2009,7 +2032,7 @@
       }
     }
 
-    let liveSyncActive = false, liveSyncTournamentId = null, liveSyncTargetBoard = null, currentQrBoardNum = null;
+    let liveSyncActive = false, liveSyncTournamentId = null, liveSyncTargetBoard = null, currentQrBoardNum = null, currentQrIsViewer = false;
     const FIREBASE_CONFIG_KEY = 'dart_kratzer_firebase_config';
 
     function parseFirebaseConfigInput(rawText) {
@@ -2042,37 +2065,68 @@
     }
     function clearCustomFirebaseConfig() { localStorage.removeItem(FIREBASE_CONFIG_KEY); document.getElementById('firebaseConfigInput').value = ''; updateFirebaseConfigStatusUI(); showToast('Config gelöscht.'); }
 
+    function buildShareUrl(boardNum = null, readonly = false) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tid', liveSyncTournamentId);
+      if (boardNum) url.searchParams.set('board', String(boardNum)); else url.searchParams.delete('board');
+      if (readonly) url.searchParams.set('readonly', '1'); else url.searchParams.delete('readonly');
+      return url.toString();
+    }
+
     function openBoardQrModal(boardNum) {
       if (!liveSyncTournamentId) return showToast('Bitte zuerst Live-Sync starten.');
-      currentQrBoardNum = boardNum || null;
-      const url = new URL(window.location.href); url.searchParams.set('tid', liveSyncTournamentId);
-      if (boardNum) url.searchParams.set('board', String(boardNum)); else url.searchParams.delete('board');
-      const link = url.toString();
+      currentQrBoardNum = boardNum || null; currentQrIsViewer = false;
+      const link = buildShareUrl(boardNum, false);
       document.getElementById('qrModalTitle').textContent = boardNum ? `Board ${boardNum} verbinden` : 'Turnier-QR-Code';
+      document.getElementById('qrModalSub').textContent = 'Scanne den Code mit dem Tablet oder Smartphone (mit Schreibrechten).';
       document.getElementById('qrLinkText').textContent = link;
       const c = document.getElementById('qrCodeContainer'); c.innerHTML = '';
       if (typeof QRCode !== 'undefined') new QRCode(c, { text: link, width: 196, height: 196, colorDark: '#143624', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
       document.getElementById('qrModal').classList.add('open');
     }
-    function copyCurrentQrLink() { copyLiveSyncLink(currentQrBoardNum); }
+
+    function openViewerQrModal() {
+      if (!liveSyncTournamentId) return showToast('Bitte zuerst Live-Sync starten.');
+      currentQrBoardNum = null; currentQrIsViewer = true;
+      const link = buildShareUrl(null, true);
+      document.getElementById('qrModalTitle').textContent = 'Zuschauer / Spieler (Nur Lesen)';
+      document.getElementById('qrModalSub').textContent = 'Scanne diesen Code für die Live-Ansicht – keine Änderungen möglich!';
+      document.getElementById('qrLinkText').textContent = link;
+      const c = document.getElementById('qrCodeContainer'); c.innerHTML = '';
+      if (typeof QRCode !== 'undefined') new QRCode(c, { text: link, width: 196, height: 196, colorDark: '#1a73e8', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      document.getElementById('qrModal').classList.add('open');
+    }
+
+    function copyCurrentQrLink() {
+      if (!liveSyncTournamentId) return showToast('Bitte zuerst Live-Sync starten.');
+      const link = buildShareUrl(currentQrBoardNum, currentQrIsViewer);
+      navigator.clipboard?.writeText(link).then(() => showToast(currentQrIsViewer ? 'Zuschauer-Link (Nur Lesen) kopiert!' : 'Link kopiert!')).catch(() => showToast('Link: ' + link));
+    }
 
     function updateLiveSyncUI() {
       const pill = document.getElementById('liveSyncStatusPill'), btn = document.getElementById('liveSyncToggleBtn');
-      const copyBtn = document.getElementById('copyTournamentLinkBtn'), infoBox = document.getElementById('liveSyncInfoBox');
-      const idDisp = document.getElementById('liveSyncIdDisplay'), headerBadge = document.getElementById('headerLiveBadge');
+      const copyBtn = document.getElementById('copyTournamentLinkBtn'), viewerBtn = document.getElementById('viewerQrBtn');
+      const infoBox = document.getElementById('liveSyncInfoBox'), idDisp = document.getElementById('liveSyncIdDisplay');
+      const headerBadge = document.getElementById('headerLiveBadge');
       if (!pill || !btn) return;
       if (liveSyncActive && liveSyncTournamentId) {
-        const txt = liveSyncTargetBoard ? `Live (Board ${liveSyncTargetBoard})` : 'Live verbunden';
-        pill.textContent = txt; pill.className = 'status-pill done';
+        const txt = isReadOnlyMode ? '👁️ Zuschauer (Nur Lesen)' : (liveSyncTargetBoard ? `Live (Board ${liveSyncTargetBoard})` : 'Live verbunden');
+        pill.textContent = txt; pill.className = isReadOnlyMode ? 'status-pill readonly' : 'status-pill done';
         btn.textContent = 'Live-Sync trennen'; btn.className = 'btn btn-danger btn-sm';
         if (copyBtn) copyBtn.style.display = 'inline-flex';
+        if (viewerBtn) viewerBtn.style.display = 'inline-flex';
         if (infoBox) infoBox.style.display = 'block';
         if (idDisp) idDisp.textContent = liveSyncTournamentId;
-        if (headerBadge) { headerBadge.textContent = '● ' + txt; headerBadge.style.display = 'inline-flex'; }
+        if (headerBadge) {
+          headerBadge.textContent = isReadOnlyMode ? txt : ('● ' + txt);
+          headerBadge.className = isReadOnlyMode ? 'status-pill readonly' : 'status-pill done';
+          headerBadge.style.display = 'inline-flex';
+        }
       } else {
         pill.textContent = 'Lokal (Offline)'; pill.className = 'status-pill free';
         btn.textContent = '☁️ Live-Sync starten'; btn.className = 'btn btn-primary btn-sm';
         if (copyBtn) copyBtn.style.display = 'none';
+        if (viewerBtn) viewerBtn.style.display = 'none';
         if (infoBox) infoBox.style.display = 'none';
         if (headerBadge) headerBadge.style.display = 'none';
       }
@@ -2080,15 +2134,15 @@
 
     function copyLiveSyncLink(boardNum) {
       if (!liveSyncTournamentId) return showToast('Bitte zuerst Live-Sync starten.');
-      const url = new URL(window.location.href); url.searchParams.set('tid', liveSyncTournamentId);
-      if (boardNum) url.searchParams.set('board', String(boardNum)); else url.searchParams.delete('board');
-      navigator.clipboard?.writeText(url.toString()).then(() => showToast(boardNum ? `Board-${boardNum}-Link kopiert!` : 'Turnier-Link kopiert!')).catch(() => showToast('Link: ' + url.toString()));
+      const link = buildShareUrl(boardNum, false);
+      navigator.clipboard?.writeText(link).then(() => showToast(boardNum ? `Board-${boardNum}-Link kopiert!` : 'Turnier-Link kopiert!')).catch(() => showToast('Link: ' + link));
     }
     function toggleLiveSync() { if (typeof window._toggleLiveSyncInternal === 'function') window._toggleLiveSyncInternal(); else showToast('Live-Sync Modul lädt...'); }
 
     function renderAll() { renderKPIs(); renderSetupPlayers(); renderCurrentRound(); renderAllBoardsView(); renderRanking(); renderHistory(); updateLiveSyncUI(); }
 
     function startQuickGame() {
+      if (isReadOnlyMode) return;
       const startScore = parseInt(document.getElementById('quickStartScore')?.value, 10) || 501;
       const outMode = document.getElementById('quickOutMode')?.value || 'double';
       const legsToWin = Math.max(1, parseInt(document.getElementById('quickLegsToWin')?.value, 10) || 3);
@@ -2110,6 +2164,7 @@
     }
 
     function simulateCurrentRound() {
+      if (isReadOnlyMode) return;
       if (!state.currentRound || !state.matches.length) return showToast('Bitte zuerst eine Runde auslosen!');
       const openMatches = state.matches.filter(m => !isMatchDone(m));
       if (!openMatches.length) return showToast('Alle Spiele sind bereits fertig!');
@@ -2141,7 +2196,13 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('readonly') === '1' || params.get('viewer') === '1') {
+        isReadOnlyMode = true;
+        document.body.classList.add('read-only-mode');
+      }
       loadState(); syncSettingsUI(); setupDropzone(); renderAll(); updateLiveSyncUI(); updateFirebaseConfigStatusUI();
+      if (isReadOnlyMode) switchTab('round');
     });
   </script>
 
@@ -2184,25 +2245,27 @@
     function getTournamentDocRef(tid) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid); }
 
     window._pushLiveSyncState = async (localState) => {
-      if (!liveSyncActive || !liveSyncTournamentId || !db || !currentUser || isApplyingRemote) return;
+      if (isReadOnlyMode || !liveSyncActive || !liveSyncTournamentId || !db || !currentUser || isApplyingRemote) return;
       try { await setDoc(getTournamentDocRef(liveSyncTournamentId), { payload: JSON.stringify(localState), updatedAt: Date.now() }); }
       catch (err) { console.error('Live-Sync Push Fehler:', err); }
     };
 
-    async function connectToTournament(tid, boardNum = null) {
+    async function connectToTournament(tid, boardNum = null, readonly = false) {
       if (!(await ensureFirebase())) return;
       if (unsubscribeSnapshot) unsubscribeSnapshot();
-      liveSyncTournamentId = tid; liveSyncTargetBoard = boardNum ? parseInt(boardNum, 10) : null; liveSyncActive = true;
+      liveSyncTournamentId = tid;
+      liveSyncTargetBoard = (!readonly && boardNum) ? parseInt(boardNum, 10) : null;
+      liveSyncActive = true;
       updateLiveSyncUI(); renderAll();
       unsubscribeSnapshot = onSnapshot(getTournamentDocRef(tid), (snap) => {
-        if (!snap.exists()) { window._pushLiveSyncState(state); return; }
+        if (!snap.exists()) { if (!readonly) window._pushLiveSyncState(state); return; }
         const data = snap.data(); if (!data?.payload) return;
         try {
           isApplyingRemote = true; state = JSON.parse(data.payload);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!readonly) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           syncSettingsUI(); renderAll();
           if (activeScorerMatchId) renderBoardScorer();
-          else if (liveSyncTargetBoard && state.matches?.length) {
+          else if (!readonly && liveSyncTargetBoard && state.matches?.length) {
             const targetMatch = getMatchesForWave(state.currentWave).find(m => m.board === liveSyncTargetBoard);
             if (targetMatch && !isMatchDone(targetMatch)) openBoardScorer(targetMatch.id);
           }
@@ -2216,13 +2279,14 @@
         unsubscribeSnapshot = null; liveSyncActive = false; liveSyncTournamentId = null; liveSyncTargetBoard = null;
         updateLiveSyncUI(); renderAll(); showToast('Live-Sync getrennt.'); return;
       }
-      await connectToTournament('t_' + Math.random().toString(36).slice(2, 10), null);
+      await connectToTournament('t_' + Math.random().toString(36).slice(2, 10), null, false);
       showToast('Live-Sync gestartet!');
     };
 
     window.addEventListener('DOMContentLoaded', () => {
       const p = new URLSearchParams(window.location.search);
-      if (p.get('tid')) connectToTournament(p.get('tid'), p.get('board'));
+      const ro = p.get('readonly') === '1' || p.get('viewer') === '1';
+      if (p.get('tid')) connectToTournament(p.get('tid'), p.get('board'), ro);
     });
   </script>
 </body>
