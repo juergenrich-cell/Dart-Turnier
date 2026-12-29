@@ -327,6 +327,8 @@
     .match-player.scratched { border-color: var(--red); background: var(--red-glow); }
     .match-player.is-throwing { border-color: var(--green); background: var(--green-glow); box-shadow: 0 0 12px var(--green-glow); }
     .mp-throw-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green); color: var(--green-text-on); margin-left: 6px; vertical-align: middle; }
+    .mp-done-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green-glow); color: var(--green); border: 1px solid rgba(129, 201, 149, 0.55); margin-left: 6px; vertical-align: middle; }
+    .mp-nachwurf-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(253, 214, 99, 0.6); margin-left: 6px; vertical-align: middle; }
     .mp-live-visit { font-size: 0.76rem; font-weight: 800; color: var(--amber); margin-top: 3px; font-variant-numeric: tabular-nums; }
     .mp-name { font-weight: 700; font-size: 0.94rem; }
     .eliminated-text { text-decoration: line-through; opacity: 0.6; }
@@ -1590,12 +1592,20 @@
                 const isScratched = m.scratchedIds.includes(pid);
                 const isElim = p.scratches >= state.settings.maxLives;
                 const isThrowing = Boolean(live && !live.legFinished && !done && m.playerIds[live.activeIdx] === pid);
+                const origIdx = m.playerIds.indexOf(pid);
+                const isFinishedPlayer = Boolean(live && !done && !live.legFinished && (live.scores[pid]?.remaining === 0));
+                const isNachwurfPlayer = Boolean(live && !done && !live.legFinished && live.nachwurfActive && Array.isArray(live.nachwurfRemaining) && live.nachwurfRemaining.includes(origIdx));
+                let statusBadge = '';
+                if (isFinishedPlayer) statusBadge = '<span class="mp-done-badge">✓ FERTIG</span>';
+                else if (isThrowing && isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge">🎯 NACHWURF</span>';
+                else if (isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge" style="opacity:0.8;">⏳ NACHWURF</span>';
+                else if (isThrowing) statusBadge = '<span class="mp-throw-badge">🎯 AM WURF</span>';
                 const { rankBadge, remPill, liveVisitHtml } = buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx);
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
                 return `
                   <div class="match-player${isScratched ? ' scratched' : ''}${isThrowing ? ' is-throwing' : ''}">
                     <div style="min-width:0;">
-                      <div class="mp-name${isElim ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${isThrowing ? '<span class="mp-throw-badge">🎯 AM WURF</span>' : ''}</div>
+                      <div class="mp-name${isElim ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>
                       ${liveVisitHtml}
                       ${legsInfo}
                     </div>
@@ -1649,9 +1659,17 @@
                 const p = getPlayerById(pid); if (!p) return '';
                 const isScratched = m.scratchedIds.includes(pid);
                 const isThrowing = Boolean(live && !live.legFinished && !done && m.playerIds[live.activeIdx] === pid);
+                const origIdx = m.playerIds.indexOf(pid);
+                const isFinishedPlayer = Boolean(live && !done && !live.legFinished && (live.scores[pid]?.remaining === 0));
+                const isNachwurfPlayer = Boolean(live && !done && !live.legFinished && live.nachwurfActive && Array.isArray(live.nachwurfRemaining) && live.nachwurfRemaining.includes(origIdx));
+                let statusBadge = '';
+                if (isFinishedPlayer) statusBadge = '<span class="mp-done-badge">✓ FERTIG</span>';
+                else if (isThrowing && isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge">🎯 NACHWURF</span>';
+                else if (isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge" style="opacity:0.8;">⏳ NACHWURF</span>';
+                else if (isThrowing) statusBadge = '<span class="mp-throw-badge">🎯 AM WURF</span>';
                 const { rankBadge, remPill, liveVisitHtml } = buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx);
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
-                return `<div class="match-player${isScratched ? ' scratched' : ''}${isThrowing ? ' is-throwing' : ''}"><div><div class="mp-name">${rankBadge}${escapeHtml(p.name)}${remPill}${isThrowing ? '<span class="mp-throw-badge">🎯 AM WURF</span>' : ''}</div>${liveVisitHtml}${legsInfo}</div></div>`;
+                return `<div class="match-player${isScratched ? ' scratched' : ''}${isThrowing ? ' is-throwing' : ''}"><div><div class="mp-name">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>${liveVisitHtml}${legsInfo}</div></div>`;
               }).join('')}
             </div>
             <div class="tv-board-footer tv-controls-hide">
