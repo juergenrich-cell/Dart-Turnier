@@ -1070,13 +1070,14 @@
 
     let boardFilter = 'all', rankFilter = 'all', participantListCollapsed = false, audioCtx = null;
     const lastFlashedBoardIds = new Set();
+    const expandedEditBoards = new Set();
     let pendingImport = { sourceLabel: '', rows: [] };
     let isReadOnlyMode = false;
 
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = String(str ?? '');
-      return div.innerHTML;
+    function toggleBoardEditMode(matchId) {
+      if (expandedEditBoards.has(matchId)) expandedEditBoards.delete(matchId);
+      else expandedEditBoards.add(matchId);
+      renderCurrentRound();
     }
 
     function applyTheme(theme) {
@@ -1699,6 +1700,8 @@
         const statusPill = done ? '<span class="status-pill done">Fertig</span>' : isWaveActive ? '<span class="status-pill running">Aktiv</span>' : '<span class="status-pill waiting">Wartet</span>';
         const linkBtn = (!isReadOnlyMode && liveSyncActive) ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
         const calcBtn = isReadOnlyMode ? '' : `<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button>`;
+        const showActions = expandedEditBoards.has(m.id);
+        const editBtn = (isReadOnlyMode || m.isQuickMatch) ? '' : `<button class="btn ${showActions ? 'btn-amber' : 'btn-secondary'} btn-sm" type="button" onclick="toggleBoardEditMode('${m.id}')" title="Buttons für Fehlt / Kratzer ein- oder ausblenden">${showActions ? '✓ Fertig' : '⚙️'}</button>`;
         return `
           <div class="board-card${done ? ' board-done' : ''}${flashClass}">
             <div class="board-card-header">
@@ -1706,6 +1709,7 @@
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${linkBtn}
                 ${calcBtn}
+                ${editBtn}
                 <span class="status-pill free">Aufnahme ${aufnahmeNum}</span>
                 ${statusPill}
               </div>
@@ -1747,7 +1751,7 @@
                       ${liveVisitHtml}
                       ${legsInfo}
                     </div>
-                    ${m.isQuickMatch ? '' : `<div class="mp-actions">
+                    ${(m.isQuickMatch || !showActions) ? '' : `<div class="mp-actions">
                       <button class="absent-btn${isAbsent ? ' is-absent' : ''}" type="button" onclick="toggleAbsent('${m.id}', '${pid}')" title="Spieler ist nicht angetreten">${isAbsent ? '↩ Da' : '🚫 Fehlt'}</button>
                       <button class="scratch-btn${isScratched ? ' is-scratched' : ''}" type="button" onclick="toggleScratch('${m.id}', '${pid}')">${isScratched ? '↩ Zurück' : '✕ Kratzer'}</button>
                     </div>`}
