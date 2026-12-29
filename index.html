@@ -1526,6 +1526,30 @@
       return Math.floor(live.throwLog.length / m.playerIds.length) + 1;
     }
 
+    function buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx) {
+      let rankBadge = '', remPill = '', liveVisitHtml = '';
+      if (live && (live.legFinished || (live.throwLog && live.throwLog.length > 0) || live.currentVisitText)) {
+        let rem = live.scores[pid]?.remaining ?? live.startScore;
+        let isLiveBust = false;
+        if (isThrowing && live.pendingPoints > 0) {
+          const nextRem = rem - live.pendingPoints;
+          if (nextRem < 0 || ((live.outMode === 'double' || live.outMode === 'master') && nextRem === 1)) {
+            isLiveBust = true;
+          } else {
+            rem = nextRem;
+          }
+        }
+        if (live.legFinished) rankBadge = `<span class="mp-rank-badge ${isScratched ? 'scratch' : (idx === 0 ? 'first' : '')}">#${idx + 1}</span>`;
+        remPill = isLiveBust
+          ? `<span class="mp-rem-pill" style="color:var(--red); font-weight:800;">BUST</span>`
+          : `<span class="mp-rem-pill">Rest ${rem}</span>`;
+      }
+      if (isThrowing && live.currentVisitText) {
+        liveVisitHtml = `<div class="mp-live-visit">Aktuell: ${escapeHtml(live.currentVisitText)}</div>`;
+      }
+      return { rankBadge, remPill, liveVisitHtml };
+    }
+
     function renderCurrentRound() {
       const el = document.getElementById('boardsContainer');
       const title = document.getElementById('currentRoundTitle');
@@ -1566,13 +1590,7 @@
                 const isScratched = m.scratchedIds.includes(pid);
                 const isElim = p.scratches >= state.settings.maxLives;
                 const isThrowing = Boolean(live && !live.legFinished && !done && m.playerIds[live.activeIdx] === pid);
-                let rankBadge = '', remPill = '', liveVisitHtml = '';
-                if (live && (live.legFinished || (live.throwLog && live.throwLog.length > 0) || live.currentVisitText)) {
-                  const rem = live.scores[pid]?.remaining ?? live.startScore;
-                  if (live.legFinished) rankBadge = `<span class="mp-rank-badge ${isScratched ? 'scratch' : (idx === 0 ? 'first' : '')}">#${idx + 1}</span>`;
-                  remPill = `<span class="mp-rem-pill">Rest ${rem}</span>`;
-                }
-                if (isThrowing && live.currentVisitText) liveVisitHtml = `<div class="mp-live-visit">Aktuell: ${escapeHtml(live.currentVisitText)}</div>`;
+                const { rankBadge, remPill, liveVisitHtml } = buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx);
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
                 return `
                   <div class="match-player${isScratched ? ' scratched' : ''}${isThrowing ? ' is-throwing' : ''}">
@@ -1631,13 +1649,7 @@
                 const p = getPlayerById(pid); if (!p) return '';
                 const isScratched = m.scratchedIds.includes(pid);
                 const isThrowing = Boolean(live && !live.legFinished && !done && m.playerIds[live.activeIdx] === pid);
-                let rankBadge = '', remPill = '', liveVisitHtml = '';
-                if (live && (live.legFinished || (live.throwLog && live.throwLog.length > 0) || live.currentVisitText)) {
-                  const rem = live.scores[pid]?.remaining ?? live.startScore;
-                  if (live.legFinished) rankBadge = `<span class="mp-rank-badge ${isScratched ? 'scratch' : (idx === 0 ? 'first' : '')}">#${idx + 1}</span>`;
-                  remPill = `<span class="mp-rem-pill">Rest ${rem}</span>`;
-                }
-                if (isThrowing && live.currentVisitText) liveVisitHtml = `<div class="mp-live-visit">Aktuell: ${escapeHtml(live.currentVisitText)}</div>`;
+                const { rankBadge, remPill, liveVisitHtml } = buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx);
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
                 return `<div class="match-player${isScratched ? ' scratched' : ''}${isThrowing ? ' is-throwing' : ''}"><div><div class="mp-name">${rankBadge}${escapeHtml(p.name)}${remPill}${isThrowing ? '<span class="mp-throw-badge">🎯 AM WURF</span>' : ''}</div>${liveVisitHtml}${legsInfo}</div></div>`;
               }).join('')}
@@ -1761,10 +1773,11 @@
 
     function getMatchLiveData(m) {
       if (!m.liveScoring) {
-        m.liveScoring = { startScore: state.settings.startScore || 501, outMode: state.settings.outMode || 'double', activeIdx: 0, lastAction: 'Neues Leg', undoStack: [], scores: {}, throwLog: [], nachwurfActive: false, nachwurfRemaining: [], legFinished: false, currentVisitText: '' };
+        m.liveScoring = { startScore: state.settings.startScore || 501, outMode: state.settings.outMode || 'double', activeIdx: 0, lastAction: 'Neues Leg', undoStack: [], scores: {}, throwLog: [], nachwurfActive: false, nachwurfRemaining: [], legFinished: false, currentVisitText: '', pendingPoints: 0 };
       }
       if (!Array.isArray(m.liveScoring.throwLog)) m.liveScoring.throwLog = [];
       if (typeof m.liveScoring.currentVisitText !== 'string') m.liveScoring.currentVisitText = '';
+      if (typeof m.liveScoring.pendingPoints !== 'number') m.liveScoring.pendingPoints = 0;
       if (!Array.isArray(m.liveScoring.nachwurfRemaining)) m.liveScoring.nachwurfRemaining = [];
       m.playerIds.forEach(pid => { if (!m.liveScoring.scores[pid]) m.liveScoring.scores[pid] = { remaining: m.liveScoring.startScore, darts: 0, scored: 0, last: '–' }; });
       return m.liveScoring;
@@ -1813,8 +1826,12 @@
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const live = getMatchLiveData(m);
       if (scorerMode === 'dart') {
-        live.currentVisitText = scorerDartBuffer.length ? `${scorerDartBuffer.map(d => d.label).join(' · ')} (= ${scorerDartBuffer.reduce((s, d) => s + d.value, 0)})` : '';
+        const pending = scorerDartBuffer.reduce((s, d) => s + d.value, 0);
+        live.pendingPoints = scorerDartBuffer.length ? pending : 0;
+        live.currentVisitText = scorerDartBuffer.length ? `${scorerDartBuffer.map(d => d.label).join(' · ')} (= ${pending})` : '';
       } else {
+        const pending = scorerInputStr ? (parseInt(scorerInputStr, 10) || 0) : 0;
+        live.pendingPoints = pending;
         live.currentVisitText = scorerInputStr ? `${scorerInputStr} Punkte` : '';
       }
       saveState(); renderCurrentRound(); renderAllBoardsView();
@@ -1859,7 +1876,7 @@
 
     function scorerSelectPlayer(idx) {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
-      const live = getMatchLiveData(m); live.activeIdx = idx; live.currentVisitText = ''; scorerInputStr = ''; saveState(); renderBoardScorer();
+      const live = getMatchLiveData(m); live.activeIdx = idx; live.currentVisitText = ''; live.pendingPoints = 0; scorerInputStr = ''; saveState(); renderBoardScorer();
     }
     function scorerPressDigit(d) {
       if (scorerInputStr.length >= 3) return;
@@ -1887,7 +1904,7 @@
 
       let note = bust ? 'BUST' : (newRem === 0 ? (wasNachwurf ? 'Checkout (Nachwurf)' : 'Checkout') : (wasNachwurf ? 'Nachwurf' : ''));
       live.throwLog.push({ nr: live.throwLog.length + 1, time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), playerId: pid, playerName: pObj?.name || 'Spieler', points: bust ? 0 : points, rawPoints: points, darts: dartsDetail || '', remainingAfter: pd.remaining, bust, note });
-      live.currentVisitText = ''; scorerClearInput();
+      live.currentVisitText = ''; live.pendingPoints = 0; scorerClearInput();
 
       // Schnellspiel mit Gewinnsätzen (First to X Legs) – keine Kratzer!
       if (m.isQuickMatch && !bust && newRem === 0) {
@@ -1941,6 +1958,7 @@
       live.activeIdx = prev.activeIdx; live.lastAction = prev.lastAction; live.scores = prev.scores;
       live.throwLog = typeof prev.throwLogLen === 'number' ? live.throwLog.slice(0, prev.throwLogLen) : live.throwLog.slice(0, -1);
       live.nachwurfActive = Boolean(prev.nachwurfActive); live.nachwurfRemaining = prev.nachwurfRemaining || []; live.legFinished = Boolean(prev.legFinished);
+      live.pendingPoints = 0; live.currentVisitText = '';
       if (prev.quickLegs) m.quickLegs = prev.quickLegs;
       scorerClearInput(); saveState(); renderBoardScorer();
     }
@@ -1958,7 +1976,7 @@
     function resetScorerLeg() {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const live = getMatchLiveData(m);
-      live.activeIdx = 0; live.lastAction = 'Neues Leg'; live.undoStack = []; live.throwLog = []; live.nachwurfActive = false; live.nachwurfRemaining = []; live.legFinished = false; live.currentVisitText = '';
+      live.activeIdx = 0; live.lastAction = 'Neues Leg'; live.undoStack = []; live.throwLog = []; live.nachwurfActive = false; live.nachwurfRemaining = []; live.legFinished = false; live.currentVisitText = ''; live.pendingPoints = 0;
       m.playerIds.forEach(pid => { live.scores[pid] = { remaining: live.startScore, darts: 0, scored: 0, last: '–' }; });
       scorerClearInput(); saveState(); renderBoardScorer();
     }
