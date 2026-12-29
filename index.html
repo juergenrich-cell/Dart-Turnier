@@ -1246,6 +1246,15 @@
 
     function generateId() { return 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
     function normalizeName(str) { return String(str || '').trim().replace(/\s+/g, ' '); }
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
 
     function addSinglePlayer() {
       if (isReadOnlyMode) return;
@@ -1307,13 +1316,17 @@
         if (typeof XLSX === 'undefined') return showImportError('Excel-Bibliothek (SheetJS) konnte nicht geladen werden.');
         const reader = new FileReader();
         reader.onload = e => {
+          let rows = [];
           try {
             const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
             const ws = wb.Sheets[wb.SheetNames[0]];
-            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).map(r => (Array.isArray(r) ? r : [r]).map(c => normalizeName(c))).filter(r => r.some(c => c !== ''));
-            if (!rows.length) return showImportError('Die Excel-Datei ist leer.');
-            openImportPreview(rows, file.name);
-          } catch (err) { showImportError('Excel-Datei konnte nicht gelesen werden.'); }
+            rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).map(r => (Array.isArray(r) ? r : [r]).map(c => normalizeName(c))).filter(r => r.some(c => c !== ''));
+          } catch (err) {
+            console.error('Excel Parse Error:', err);
+            return showImportError('Excel-Datei konnte nicht gelesen werden.');
+          }
+          if (!rows.length) return showImportError('Die Excel-Datei ist leer.');
+          openImportPreview(rows, file.name);
         };
         reader.readAsArrayBuffer(file);
         return;
