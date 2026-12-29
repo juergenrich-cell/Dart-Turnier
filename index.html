@@ -69,6 +69,8 @@
     /* Nur-Lesen / Zuschauer-Modus */
     body.read-only-mode .ro-hide { display: none !important; }
     body.read-only-mode .scratch-btn { display: none !important; }
+    body.read-only-mode .absent-btn { display: none !important; }
+    body.read-only-mode .mp-actions { display: none !important; }
     body.read-only-mode .tv-board-footer { display: none !important; }
     body.read-only-mode .tab-btn[data-tab="setup"] { display: none !important; }
 
@@ -318,21 +320,21 @@
     .board-card, .tv-board-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
     .board-card.board-done, .tv-board-card.status-fertig { border-color: var(--green); }
     .board-card-header, .tv-board-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-    .board-title, .tv-board-num { font-size: 1.05rem; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
+    .board-title, .tv-board-num { font-size: 1.05rem; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .board-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+    .board-done .board-dot { background: var(--green); }
+    .board-players, .tv-board-body { display: flex; flex-direction: column; gap: 8px; }
+
     .match-player { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; }
-    .match-player-info { min-width: 0; flex: 1; }
-    .match-player-actions { display: flex; flex-direction: column; align-items: stretch; gap: 5px; flex-shrink: 0; width: 92px; }
-    .match-player-actions .absent-btn,
-    .match-player-actions .scratch-btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; }
     .match-player.scratched { border-color: var(--red); background: var(--red-glow); }
+    .match-player.is-absent { border-color: var(--red); border-style: dashed; opacity: 0.85; }
     .match-player.is-throwing { border-color: var(--green); background: var(--green-glow); box-shadow: 0 0 12px var(--green-glow); }
+    .match-player.is-nachwurf-turn { border-color: var(--amber); background: var(--amber-glow); box-shadow: 0 0 12px var(--amber-glow); }
+    .match-player.is-checked-out { border-color: var(--green); }
     .mp-throw-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green); color: var(--green-text-on); margin-left: 6px; vertical-align: middle; }
+    .mp-nachwurf-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--amber); color: #3b2200; margin-left: 6px; vertical-align: middle; }
     .mp-done-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green-glow); color: var(--green); border: 1px solid rgba(129, 201, 149, 0.55); margin-left: 6px; vertical-align: middle; }
-    .mp-nachwurf-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(253, 214, 99, 0.6); margin-left: 6px; vertical-align: middle; }
-    .mp-absent-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--red-glow); color: var(--red); border: 1px solid rgba(242, 139, 130, 0.55); margin-left: 6px; vertical-align: middle; }
-    .match-player.is-absent { opacity: 0.65; border-style: dashed; border-color: var(--red); }
-    .absent-btn { background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-muted); border-radius: 999px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
-    .absent-btn.is-absent { background: var(--red-glow); border-color: rgba(242, 139, 130, 0.55); color: var(--red); }
+    .mp-absent-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--red-glow); color: var(--red); border: 1px solid rgba(242, 139, 130, 0.55); margin-left: 6px; vertical-align: middle; }
     .mp-live-visit { font-size: 0.76rem; font-weight: 800; color: var(--amber); margin-top: 3px; font-variant-numeric: tabular-nums; }
     .mp-name { font-weight: 700; font-size: 0.94rem; }
     .eliminated-text { text-decoration: line-through; opacity: 0.6; }
@@ -344,8 +346,32 @@
     .life-pill { width: 12px; height: 6px; border-radius: 999px; background: var(--border); }
     .life-pill.alive { background: var(--green); }
     .lives-text { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-left: 4px; }
-    .scratch-btn { background: var(--red-glow); border: 1px solid rgba(242, 139, 130, 0.45); color: var(--red); border-radius: 999px; padding: 5px 11px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+
+    /* Einheitlich ausgerichtete Action-Buttons rechts */
+    .mp-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+      width: 96px;
+    }
+    .scratch-btn, .absent-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      border-radius: 999px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scratch-btn { background: var(--red-glow); border: 1px solid rgba(242, 139, 130, 0.45); color: var(--red); }
     .scratch-btn.is-scratched { background: var(--bg-surface-2); border-color: var(--border); color: var(--text-main); }
+    .absent-btn { background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-muted); }
+    .absent-btn.is-absent { background: var(--red-glow); border-color: rgba(242, 139, 130, 0.55); color: var(--red); }
+
     .tv-board-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
     .tv-free-placeholder { text-align: center; color: var(--text-muted); font-size: 0.88rem; padding: 18px 8px; }
 
@@ -395,6 +421,7 @@
     .scorer-players-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     .scorer-player-card { background: var(--bg-surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 14px 12px; text-align: center; cursor: pointer; }
     .scorer-player-card.active { border-color: var(--green); box-shadow: 0 0 18px var(--green-glow); }
+    .scorer-player-card.is-absent { border-color: var(--red); border-style: dashed; opacity: 0.72; }
     .scorer-player-name { font-size: 0.96rem; font-weight: 800; }
     .scorer-player-rem { font-size: 2.5rem; font-weight: 900; line-height: 1.1; margin: 4px 0; font-variant-numeric: tabular-nums; }
     .scorer-player-card.active .scorer-player-rem { color: var(--green); }
@@ -407,9 +434,6 @@
     .scorer-status-badge.scratch { background: var(--red-glow); color: var(--red); border-color: rgba(242, 139, 130, 0.55); }
     .scorer-player-card.is-scratch { border-color: var(--red); background: var(--red-glow); }
     .scorer-player-card.is-checked { border-color: var(--green); }
-    .scorer-player-card.is-absent { opacity: 0.6; border-style: dashed; border-color: var(--red); }
-    .scorer-absent-toggle { margin-top: 6px; font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-surface-2); color: var(--text-muted); cursor: pointer; }
-    .scorer-absent-toggle.active { background: var(--red-glow); border-color: rgba(242, 139, 130, 0.55); color: var(--red); }
     .scorer-summary-bar { display: none; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; gap: 8px; flex-direction: column; }
     .scorer-summary-bar.active { display: flex; }
     .scorer-summary-title { font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
@@ -471,23 +495,24 @@
           <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <circle cx="32" cy="32" r="30" fill="#143624" stroke="#1e8e3e" stroke-width="3"/>
             <circle cx="32" cy="32" r="24" fill="#1b4332" stroke="#81c995" stroke-width="1.3" stroke-dasharray="3.5 3"/>
-            <!-- Typisch nach unten gebogene Strohhut-Krempe -->
-            <path d="M12 43C14 34 22 31 32 31C42 31 50 34 52 43C47 38 40 37 32 37C24 37 17 38 12 43Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M15 44C19 40 25 39 32 39C39 39 45 40 49 44" stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round"/>
-            <!-- Untere Bollen seitlich an der Krempe -->
-            <circle cx="17.5" cy="31.5" r="5.5" fill="#c5221f" stroke="#ffffff" stroke-width="0.9"/>
-            <circle cx="46.5" cy="31.5" r="5.5" fill="#c5221f" stroke="#ffffff" stroke-width="0.9"/>
-            <!-- Obere, dichte Bollen-Krone -->
-            <circle cx="22.5" cy="23.5" r="6" fill="#d93025" stroke="#ffffff" stroke-width="0.9"/>
-            <circle cx="41.5" cy="23.5" r="6" fill="#d93025" stroke="#ffffff" stroke-width="0.9"/>
-            <circle cx="32" cy="19.5" r="6.8" fill="#ea4335" stroke="#ffffff" stroke-width="1"/>
-            <!-- Mittlere/vordere Bollen -->
-            <circle cx="25.5" cy="29.5" r="5.8" fill="#ea4335" stroke="#ffffff" stroke-width="0.9"/>
-            <circle cx="38.5" cy="29.5" r="5.8" fill="#ea4335" stroke="#ffffff" stroke-width="0.9"/>
-            <circle cx="32" cy="31.5" r="6.6" fill="#d93025" stroke="#ffffff" stroke-width="1.1"/>
+            <!-- Typische nach unten geschwungene Bollenhut-Krempe -->
+            <path d="M13 38 C16 33, 24 31, 32 31 C40 31, 48 33, 51 38 C49 44, 44 47, 42 42 C39 38, 25 38, 22 42 C20 47, 15 44, 13 38 Z" fill="#e8e2d5" stroke="#b8ae9c" stroke-width="1"/>
+            <path d="M18 39 C22 36, 42 36, 46 39 C44 43, 41 44, 39 40 C35 38, 29 38, 25 40 C23 44, 20 43, 18 39 Z" fill="#2c2a29" opacity="0.55"/>
+            <!-- Seitliche hintere Bollen -->
+            <circle cx="17.5" cy="33" r="5.2" fill="#b71c1c"/>
+            <circle cx="46.5" cy="33" r="5.2" fill="#b71c1c"/>
+            <!-- Mittlere hohe Bollen-Reihe -->
+            <circle cx="22.5" cy="24.5" r="6" fill="#c62828"/>
+            <circle cx="41.5" cy="24.5" r="6" fill="#c62828"/>
+            <!-- Obere Krone -->
+            <circle cx="32" cy="18.5" r="6.8" fill="#d32f2f"/>
+            <!-- Vordere große Bollen -->
+            <circle cx="24" cy="30" r="6.2" fill="#e53935" stroke="#ffffff" stroke-width="0.6"/>
+            <circle cx="40" cy="30" r="6.2" fill="#e53935" stroke="#ffffff" stroke-width="0.6"/>
+            <circle cx="32" cy="27.5" r="6.8" fill="#ef5350" stroke="#ffffff" stroke-width="0.8"/>
             <!-- Goldener Dartpfeil -->
-            <path d="M51 11L32.5 31.5" stroke="#fdd663" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M47 9L52 10L53 15L49 13L47 9Z" fill="#fdd663"/>
+            <path d="M52 10L32.5 28.5" stroke="#fdd663" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M47.5 8.5L53 9.5L53.5 14.5L49.5 12.5L47.5 8.5Z" fill="#fdd663"/>
           </svg>
         </div>
         <div>
@@ -1422,9 +1447,54 @@
       state.matches = groups.map((grp, i) => {
         const ids = grp.map(p => p.id);
         grp.forEach(p => { p.lastOpponents = ids.filter(id => id !== p.id); });
-        return { id: 'm_' + (i + 1) + '_' + Date.now(), wave: Math.floor(i / maxBoards) + 1, board: (i % maxBoards) + 1, playerIds: ids, scratchedIds: [], manualDone: false };
+        return { id: 'm_' + (i + 1) + '_' + Date.now(), wave: Math.floor(i / maxBoards) + 1, board: (i % maxBoards) + 1, playerIds: ids, scratchedIds: [], absentIds: [], manualDone: false };
       });
       saveState(); switchTab('round'); showToast(`Runde ${state.currentRound} ausgelost (${getTotalWaves()} Durchgänge)`);
+    }
+
+    function toggleAbsent(matchId, playerId) {
+      if (isReadOnlyMode) return;
+      const match = state.matches.find(m => m.id === matchId);
+      const player = getPlayerById(playerId);
+      if (!match || !player) return;
+      if (!Array.isArray(match.absentIds)) match.absentIds = [];
+      const isNowAbsent = !match.absentIds.includes(playerId);
+      if (isNowAbsent) {
+        match.absentIds.push(playerId);
+        showToast(`🚫 ${player.name} als nicht angetreten markiert (wird übersprungen)`);
+      } else {
+        match.absentIds = match.absentIds.filter(id => id !== playerId);
+        showToast(`↩ ${player.name} wieder als anwesend markiert`);
+      }
+      const live = match.liveScoring;
+      if (live && !live.legFinished) {
+        if (isNowAbsent) {
+          const pIdx = match.playerIds.indexOf(playerId);
+          if (live.nachwurfActive) {
+            live.nachwurfRemaining = (live.nachwurfRemaining || []).filter(i => i !== pIdx);
+            if (live.nachwurfRemaining.length === 0) {
+              live.nachwurfActive = false;
+              live.legFinished = true;
+              live.lastAction = `${live.lastAction} • Spiel beendet!`;
+            } else if (live.activeIdx === pIdx) {
+              live.activeIdx = live.nachwurfRemaining[0];
+            }
+          } else if (live.activeIdx === pIdx) {
+            let nextIdx = (live.activeIdx + 1) % match.playerIds.length, guard = 0;
+            while (guard < match.playerIds.length) {
+              const npid = match.playerIds[nextIdx];
+              if (!match.absentIds.includes(npid) && (live.scores[npid]?.remaining ?? 0) > 0) break;
+              nextIdx = (nextIdx + 1) % match.playerIds.length;
+              guard++;
+            }
+            live.activeIdx = nextIdx;
+          }
+          live.currentVisitText = '';
+          live.pendingPoints = 0;
+        }
+      }
+      saveState(); renderAll();
+      if (activeScorerMatchId === matchId) renderBoardScorer();
     }
 
     function toggleScratch(matchId, playerId) {
@@ -1455,48 +1525,14 @@
       saveState(); renderAll();
     }
 
-    function toggleAbsent(matchId, playerId) {
-      if (isReadOnlyMode) return;
-      const match = state.matches.find(m => m.id === matchId);
-      const player = getPlayerById(playerId);
-      if (!match || !player) return;
-      if (!Array.isArray(match.absentIds)) match.absentIds = [];
-      const isNowAbsent = !match.absentIds.includes(playerId);
-      if (isNowAbsent) {
-        match.absentIds.push(playerId);
-        showToast(`🚫 ${player.name} als abwesend markiert (wird übersprungen)`);
-      } else {
-        match.absentIds = match.absentIds.filter(id => id !== playerId);
-        showToast(`↩ ${player.name} ist wieder anwesend`);
+    function checkTournamentWinner() {
+      const active = getActivePlayers();
+      if (state.players.length >= 2 && active.length === 1) {
+        document.getElementById('winnerNameDisplay').textContent = active[0].name;
+        document.getElementById('podiumList').innerHTML = getSortedRanking().slice(0, 3).map((p, i) => `
+          <div class="podium-row ${i===0?'first':''}"><span>${i+1}. Platz: ${escapeHtml(p.name)}</span><span>${Math.max(0, state.settings.maxLives - p.scratches)} Leben</span></div>`).join('');
+        document.getElementById('winnerModal').classList.add('open');
       }
-      // Falls der gerade markierte Spieler im Live-Rechner am Wurf war, sofort zum nächsten anwesenden Spieler springen
-      const live = match.liveScoring;
-      if (live && !live.legFinished && isNowAbsent) {
-        const curIdx = live.activeIdx;
-        if (match.playerIds[curIdx] === playerId) {
-          if (live.nachwurfActive) {
-            live.nachwurfRemaining = (live.nachwurfRemaining || []).filter(i => i !== curIdx);
-            if (live.nachwurfRemaining.length > 0) {
-              live.activeIdx = live.nachwurfRemaining[0];
-            } else {
-              live.nachwurfActive = false;
-              live.legFinished = true;
-              playBoardDoneSound(false);
-            }
-          } else {
-            let nextIdx = (curIdx + 1) % match.playerIds.length, guard = 0;
-            while ((live.scores[match.playerIds[nextIdx]]?.remaining === 0 || match.absentIds.includes(match.playerIds[nextIdx])) && guard < match.playerIds.length) {
-              nextIdx = (nextIdx + 1) % match.playerIds.length; guard++;
-            }
-            live.activeIdx = nextIdx;
-          }
-          live.currentVisitText = '';
-          live.pendingPoints = 0;
-        }
-      }
-      saveState();
-      renderAll();
-      if (activeScorerMatchId === matchId) renderBoardScorer();
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -1576,28 +1612,19 @@
       return Math.floor(live.throwLog.length / m.playerIds.length) + 1;
     }
 
-    function buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx) {
-      let rankBadge = '', remPill = '', liveVisitHtml = '';
-      if (live && (live.legFinished || (live.throwLog && live.throwLog.length > 0) || live.currentVisitText)) {
-        let rem = live.scores[pid]?.remaining ?? live.startScore;
-        let isLiveBust = false;
-        if (isThrowing && live.pendingPoints > 0) {
-          const nextRem = rem - live.pendingPoints;
-          if (nextRem < 0 || ((live.outMode === 'double' || live.outMode === 'master') && nextRem === 1)) {
-            isLiveBust = true;
-          } else {
-            rem = nextRem;
-          }
-        }
-        if (live.legFinished) rankBadge = `<span class="mp-rank-badge ${isScratched ? 'scratch' : (idx === 0 ? 'first' : '')}">#${idx + 1}</span>`;
-        remPill = isLiveBust
-          ? `<span class="mp-rem-pill" style="color:var(--red); font-weight:800;">BUST</span>`
-          : `<span class="mp-rem-pill">Rest ${rem}</span>`;
+    function buildPlayerStatusBadge(m, live, pid, isThrowing, done, isAbsent) {
+      if (isAbsent) return '<span class="mp-absent-badge">🚫 NICHT ANGETRETEN</span>';
+      if (!live || done) return '';
+      const origIdx = m.playerIds.indexOf(pid);
+      const rem = live.scores[pid]?.remaining ?? live.startScore;
+      if (rem === 0 && !live.legFinished) return '<span class="mp-done-badge">✓ FERTIG</span>';
+      if (live.nachwurfActive) {
+        if (isThrowing) return '<span class="mp-nachwurf-badge">🎯 NACHWURF</span>';
+        if ((live.nachwurfRemaining || []).includes(origIdx)) return '<span class="mp-nachwurf-badge">⏳ NACHWURF</span>';
+      } else if (isThrowing) {
+        return '<span class="mp-throw-badge">🎯 AM WURF</span>';
       }
-      if (isThrowing && live.currentVisitText) {
-        liveVisitHtml = `<div class="mp-live-visit">Aktuell: ${escapeHtml(live.currentVisitText)}</div>`;
-      }
-      return { rankBadge, remPill, liveVisitHtml };
+      return '';
     }
 
     function renderCurrentRound() {
@@ -1616,9 +1643,17 @@
       const isWaveActive = state.currentWave === 1 || isWaveDone(state.currentWave - 1);
       el.innerHTML = renderWaveBarHtml() + `<div class="boards-grid">` + waveMatches.map(m => {
         const done = isMatchDone(m), live = m.liveScoring || null;
+        const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
         const aufnahmeNum = getLegAufnahmeNum(m, live);
         const playerIds = [...m.playerIds];
-        if (live && live.legFinished) playerIds.sort((a, b) => (live.scores[a]?.remaining ?? 0) - (live.scores[b]?.remaining ?? 0));
+        if (live && live.legFinished) {
+          playerIds.sort((a, b) => {
+            const absA = absentIds.includes(a) ? 1 : 0;
+            const absB = absentIds.includes(b) ? 1 : 0;
+            if (absA !== absB) return absA - absB;
+            return (live.scores[a]?.remaining ?? 0) - (live.scores[b]?.remaining ?? 0);
+          });
+        }
         const flashClass = lastFlashedBoardIds.has(m.id) ? ' board-flash' : '';
         const statusPill = done ? '<span class="status-pill done">Fertig</span>' : isWaveActive ? '<span class="status-pill running">Aktiv</span>' : '<span class="status-pill waiting">Wartet</span>';
         const linkBtn = (!isReadOnlyMode && liveSyncActive) ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
@@ -1626,7 +1661,7 @@
         return `
           <div class="board-card${done ? ' board-done' : ''}${flashClass}">
             <div class="board-card-header">
-              <span class="board-title"><span class="board-dot"></span>Board ${m.board}</span>
+              <span class="board-title"><span class="board-dot"></span>Board ${m.board}${renderBoardOnlineBadge(m.board)}</span>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${linkBtn}
                 ${calcBtn}
@@ -1638,29 +1673,41 @@
               ${playerIds.map((pid, idx) => {
                 const p = getPlayerById(pid); if (!p) return '';
                 const isScratched = m.scratchedIds.includes(pid);
-                const isAbsent = Array.isArray(m.absentIds) && m.absentIds.includes(pid);
+                const isAbsent = absentIds.includes(pid);
                 const isElim = p.scratches >= state.settings.maxLives;
                 const isThrowing = Boolean(live && !live.legFinished && !done && !isAbsent && m.playerIds[live.activeIdx] === pid);
-                const origIdx = m.playerIds.indexOf(pid);
-                const isFinishedPlayer = Boolean(live && !done && !live.legFinished && (live.scores[pid]?.remaining === 0));
-                const isNachwurfPlayer = Boolean(live && !done && !live.legFinished && !isAbsent && live.nachwurfActive && Array.isArray(live.nachwurfRemaining) && live.nachwurfRemaining.includes(origIdx));
-                let statusBadge = '';
-                if (isAbsent) statusBadge = '<span class="mp-absent-badge">🚫 NICHT ANGETRETEN</span>';
-                else if (isFinishedPlayer) statusBadge = '<span class="mp-done-badge">✓ FERTIG</span>';
-                else if (isThrowing && isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge">🎯 NACHWURF</span>';
-                else if (isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge" style="opacity:0.8;">⏳ NACHWURF</span>';
-                else if (isThrowing) statusBadge = '<span class="mp-throw-badge">🎯 AM WURF</span>';
-                const { rankBadge, remPill, liveVisitHtml } = buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx);
+                const isCheckedOut = Boolean(live && !live.legFinished && !done && !isAbsent && (live.scores[pid]?.remaining ?? live.startScore) === 0);
+                const isNachwurfTurn = Boolean(isThrowing && live.nachwurfActive);
+                let rankBadge = '', remPill = '', liveVisitHtml = '';
+                if (live && (live.legFinished || (live.throwLog && live.throwLog.length > 0) || live.currentVisitText)) {
+                  let rem = live.scores[pid]?.remaining ?? live.startScore;
+                  let isLiveBust = false;
+                  if (isThrowing && (live.pendingPoints || 0) > 0) {
+                    const nextRem = rem - live.pendingPoints;
+                    if (nextRem < 0 || ((live.outMode === 'double' || live.outMode === 'master') && nextRem === 1)) isLiveBust = true;
+                    else rem = nextRem;
+                  }
+                  if (live.legFinished) rankBadge = `<span class="mp-rank-badge ${isScratched ? 'scratch' : (idx === 0 ? 'first' : '')}">#${idx + 1}</span>`;
+                  remPill = isLiveBust ? `<span class="mp-rem-pill" style="color:var(--red); font-weight:800;">BUST</span>` : `<span class="mp-rem-pill">Rest ${rem}</span>`;
+                }
+                if (isThrowing && live.currentVisitText) liveVisitHtml = `<div class="mp-live-visit">Aktuell: ${escapeHtml(live.currentVisitText)}</div>`;
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
+                const statusBadge = buildPlayerStatusBadge(m, live, pid, isThrowing, done, isAbsent);
+                const rowClasses = ['match-player'];
+                if (isScratched) rowClasses.push('scratched');
+                if (isAbsent) rowClasses.push('is-absent');
+                if (isNachwurfTurn) rowClasses.push('is-nachwurf-turn');
+                else if (isThrowing) rowClasses.push('is-throwing');
+                else if (isCheckedOut) rowClasses.push('is-checked-out');
                 return `
-                  <div class="match-player${isScratched ? ' scratched' : ''}${isAbsent ? ' is-absent' : ''}${isThrowing ? ' is-throwing' : ''}">
-                    <div class="match-player-info">
-                      <div class="mp-name${isElim ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>
+                  <div class="${rowClasses.join(' ')}">
+                    <div style="min-width:0; flex:1;">
+                      <div class="mp-name${isElim || isAbsent ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>
                       ${liveVisitHtml}
                       ${legsInfo}
                     </div>
-                    ${m.isQuickMatch ? '' : `<div class="match-player-actions">
-                      <button class="absent-btn ro-hide${isAbsent ? ' is-absent' : ''}" type="button" onclick="toggleAbsent('${m.id}', '${pid}')" title="Nicht angetreten – überspringen">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>
+                    ${m.isQuickMatch ? '' : `<div class="mp-actions">
+                      <button class="absent-btn${isAbsent ? ' is-absent' : ''}" type="button" onclick="toggleAbsent('${m.id}', '${pid}')" title="Spieler ist nicht angetreten">${isAbsent ? '↩ Da' : '🚫 Fehlt'}</button>
                       <button class="scratch-btn${isScratched ? ' is-scratched' : ''}" type="button" onclick="toggleScratch('${m.id}', '${pid}')">${isScratched ? '↩ Zurück' : '✕ Kratzer'}</button>
                     </div>`}
                   </div>`;
@@ -1694,14 +1741,22 @@
           continue;
         }
         const done = isMatchDone(m), live = m.liveScoring || null, aufnahmeNum = getLegAufnahmeNum(m, live);
+        const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
         const playerIds = [...m.playerIds];
-        if (live && live.legFinished) playerIds.sort((a, b2) => (live.scores[a]?.remaining ?? 0) - (live.scores[b2]?.remaining ?? 0));
+        if (live && live.legFinished) {
+          playerIds.sort((a, b2) => {
+            const absA = absentIds.includes(a) ? 1 : 0;
+            const absB = absentIds.includes(b2) ? 1 : 0;
+            if (absA !== absB) return absA - absB;
+            return (live.scores[a]?.remaining ?? 0) - (live.scores[b2]?.remaining ?? 0);
+          });
+        }
         const flashClass = lastFlashedBoardIds.has(m.id) ? ' board-flash' : '';
         const linkBtn = (!isReadOnlyMode && liveSyncActive) ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
         cards.push(`
           <div class="tv-board-card${done ? ' status-fertig' : ''}${flashClass}">
             <div class="tv-board-header">
-              <span class="tv-board-num">Board ${b}</span>
+              <span class="tv-board-num">Board ${b}${renderBoardOnlineBadge(b)}</span>
               <div style="display:flex; gap:6px; align-items:center;">
                 <span class="status-pill free">Aufnahme ${aufnahmeNum}</span>
                 <span class="status-pill ${done ? 'done' : 'running'}">${done ? 'Fertig' : 'Aktiv'}</span>
@@ -1711,20 +1766,32 @@
               ${playerIds.map((pid, idx) => {
                 const p = getPlayerById(pid); if (!p) return '';
                 const isScratched = m.scratchedIds.includes(pid);
-                const isAbsent = Array.isArray(m.absentIds) && m.absentIds.includes(pid);
+                const isAbsent = absentIds.includes(pid);
                 const isThrowing = Boolean(live && !live.legFinished && !done && !isAbsent && m.playerIds[live.activeIdx] === pid);
-                const origIdx = m.playerIds.indexOf(pid);
-                const isFinishedPlayer = Boolean(live && !done && !live.legFinished && (live.scores[pid]?.remaining === 0));
-                const isNachwurfPlayer = Boolean(live && !done && !live.legFinished && !isAbsent && live.nachwurfActive && Array.isArray(live.nachwurfRemaining) && live.nachwurfRemaining.includes(origIdx));
-                let statusBadge = '';
-                if (isAbsent) statusBadge = '<span class="mp-absent-badge">🚫 NICHT ANGETRETEN</span>';
-                else if (isFinishedPlayer) statusBadge = '<span class="mp-done-badge">✓ FERTIG</span>';
-                else if (isThrowing && isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge">🎯 NACHWURF</span>';
-                else if (isNachwurfPlayer) statusBadge = '<span class="mp-nachwurf-badge" style="opacity:0.8;">⏳ NACHWURF</span>';
-                else if (isThrowing) statusBadge = '<span class="mp-throw-badge">🎯 AM WURF</span>';
-                const { rankBadge, remPill, liveVisitHtml } = buildLiveRemainingHtml(live, pid, isThrowing, isScratched, idx);
+                const isCheckedOut = Boolean(live && !live.legFinished && !done && !isAbsent && (live.scores[pid]?.remaining ?? live.startScore) === 0);
+                const isNachwurfTurn = Boolean(isThrowing && live.nachwurfActive);
+                let rankBadge = '', remPill = '', liveVisitHtml = '';
+                if (live && (live.legFinished || (live.throwLog && live.throwLog.length > 0) || live.currentVisitText)) {
+                  let rem = live.scores[pid]?.remaining ?? live.startScore;
+                  let isLiveBust = false;
+                  if (isThrowing && (live.pendingPoints || 0) > 0) {
+                    const nextRem = rem - live.pendingPoints;
+                    if (nextRem < 0 || ((live.outMode === 'double' || live.outMode === 'master') && nextRem === 1)) isLiveBust = true;
+                    else rem = nextRem;
+                  }
+                  if (live.legFinished) rankBadge = `<span class="mp-rank-badge ${isScratched ? 'scratch' : (idx === 0 ? 'first' : '')}">#${idx + 1}</span>`;
+                  remPill = isLiveBust ? `<span class="mp-rem-pill" style="color:var(--red); font-weight:800;">BUST</span>` : `<span class="mp-rem-pill">Rest ${rem}</span>`;
+                }
+                if (isThrowing && live.currentVisitText) liveVisitHtml = `<div class="mp-live-visit">Aktuell: ${escapeHtml(live.currentVisitText)}</div>`;
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
-                return `<div class="match-player${isScratched ? ' scratched' : ''}${isAbsent ? ' is-absent' : ''}${isThrowing ? ' is-throwing' : ''}"><div><div class="mp-name">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>${liveVisitHtml}${legsInfo}</div></div>`;
+                const statusBadge = buildPlayerStatusBadge(m, live, pid, isThrowing, done, isAbsent);
+                const rowClasses = ['match-player'];
+                if (isScratched) rowClasses.push('scratched');
+                if (isAbsent) rowClasses.push('is-absent');
+                if (isNachwurfTurn) rowClasses.push('is-nachwurf-turn');
+                else if (isThrowing) rowClasses.push('is-throwing');
+                else if (isCheckedOut) rowClasses.push('is-checked-out');
+                return `<div class="${rowClasses.join(' ')}"><div><div class="mp-name${isAbsent ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>${liveVisitHtml}${legsInfo}</div></div>`;
               }).join('')}
             </div>
             <div class="tv-board-footer tv-controls-hide">
@@ -1852,6 +1919,7 @@
       if (typeof m.liveScoring.currentVisitText !== 'string') m.liveScoring.currentVisitText = '';
       if (typeof m.liveScoring.pendingPoints !== 'number') m.liveScoring.pendingPoints = 0;
       if (!Array.isArray(m.liveScoring.nachwurfRemaining)) m.liveScoring.nachwurfRemaining = [];
+      if (!Array.isArray(m.absentIds)) m.absentIds = [];
       m.playerIds.forEach(pid => { if (!m.liveScoring.scores[pid]) m.liveScoring.scores[pid] = { remaining: m.liveScoring.startScore, darts: 0, scored: 0, last: '–' }; });
       return m.liveScoring;
     }
@@ -1965,6 +2033,7 @@
       if (!m || isNaN(points) || points < 0 || points > 180 || IMPOSSIBLE.has(points)) return showToast(`Ungültig: ${points}`);
       const live = getMatchLiveData(m);
       if (live.legFinished) return showToast('Spiel ist bereits beendet!');
+      const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
       const currentIdx = live.activeIdx, pid = m.playerIds[currentIdx], pd = live.scores[pid], pObj = getPlayerById(pid), wasNachwurf = live.nachwurfActive;
 
       live.undoStack.push(JSON.parse(JSON.stringify({ activeIdx: live.activeIdx, lastAction: live.lastAction, scores: live.scores, throwLogLen: live.throwLog.length, nachwurfActive: live.nachwurfActive, nachwurfRemaining: live.nachwurfRemaining, legFinished: live.legFinished, quickLegs: m.quickLegs || null })));
@@ -2000,7 +2069,7 @@
       }
 
       if (live.nachwurfActive) {
-        live.nachwurfRemaining = live.nachwurfRemaining.filter(i => i !== currentIdx);
+        live.nachwurfRemaining = live.nachwurfRemaining.filter(i => i !== currentIdx && !absentIds.includes(m.playerIds[i]));
         if (live.nachwurfRemaining.length > 0) { live.activeIdx = live.nachwurfRemaining[0]; saveState(); renderBoardScorer(); return; }
         live.nachwurfActive = false; live.legFinished = true; live.lastAction = `${live.lastAction} • Spiel beendet!`;
         playBoardDoneSound(false); showToast('Nachwurf beendet! Jetzt Ergebnis übernehmen.'); saveState(); renderBoardScorer(); return;
@@ -2011,8 +2080,7 @@
           const remPlayers = [];
           for (let i = currentIdx + 1; i < m.playerIds.length; i++) {
             const npid = m.playerIds[i];
-            const isAbs = Array.isArray(m.absentIds) && m.absentIds.includes(npid);
-            if (!isAbs && live.scores[npid]?.remaining > 0) remPlayers.push(i);
+            if (!absentIds.includes(npid) && live.scores[npid]?.remaining > 0) remPlayers.push(i);
           }
           if (remPlayers.length > 0) {
             live.nachwurfActive = true; live.nachwurfRemaining = remPlayers; live.activeIdx = remPlayers[0];
@@ -2024,7 +2092,12 @@
       }
 
       let nextIdx = (live.activeIdx + 1) % m.playerIds.length, guard = 0;
-      while ((live.scores[m.playerIds[nextIdx]]?.remaining === 0 || (Array.isArray(m.absentIds) && m.absentIds.includes(m.playerIds[nextIdx]))) && guard < m.playerIds.length) { nextIdx = (nextIdx + 1) % m.playerIds.length; guard++; }
+      while (guard < m.playerIds.length) {
+        const npid = m.playerIds[nextIdx];
+        if (!absentIds.includes(npid) && (live.scores[npid]?.remaining ?? 0) > 0) break;
+        nextIdx = (nextIdx + 1) % m.playerIds.length;
+        guard++;
+      }
       live.activeIdx = nextIdx; saveState(); renderBoardScorer();
     }
 
@@ -2035,7 +2108,6 @@
       live.activeIdx = prev.activeIdx; live.lastAction = prev.lastAction; live.scores = prev.scores;
       live.throwLog = typeof prev.throwLogLen === 'number' ? live.throwLog.slice(0, prev.throwLogLen) : live.throwLog.slice(0, -1);
       live.nachwurfActive = Boolean(prev.nachwurfActive); live.nachwurfRemaining = prev.nachwurfRemaining || []; live.legFinished = Boolean(prev.legFinished);
-      live.pendingPoints = 0; live.currentVisitText = '';
       if (prev.quickLegs) m.quickLegs = prev.quickLegs;
       scorerClearInput(); saveState(); renderBoardScorer();
     }
@@ -2061,13 +2133,13 @@
     function applyLastTwoScratches() {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const live = getMatchLiveData(m);
-      const count = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
       const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
-      // Abwesende Spieler landen automatisch ganz hinten und bekommen zuerst einen Kratzer
+      const count = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
+      // Abwesende Spieler bekommen automatisch zuerst einen Kratzer!
       const losers = [...m.playerIds].sort((a, b) => {
-        const aAbs = absentIds.includes(a) ? 1 : 0;
-        const bAbs = absentIds.includes(b) ? 1 : 0;
-        if (bAbs !== aAbs) return bAbs - aAbs;
+        const absA = absentIds.includes(a) ? 1 : 0;
+        const absB = absentIds.includes(b) ? 1 : 0;
+        if (absA !== absB) return absB - absA;
         return (live.scores[b]?.remaining ?? 0) - (live.scores[a]?.remaining ?? 0);
       }).slice(0, count);
       const names = [];
@@ -2082,6 +2154,7 @@
     function renderBoardScorer() {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const live = getMatchLiveData(m);
+      const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
       document.getElementById('scorerBoardTitle').textContent = `Board ${m.board} – Aufnahme ${getLegAufnahmeNum(m, live)}`;
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
       const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
@@ -2093,35 +2166,44 @@
       document.getElementById('scorerActiveLabel').textContent = live.legFinished ? (m.isQuickMatch ? 'MATCH BEENDET!' : 'SPIEL BEENDET – Ergebnis übernehmen!') : live.nachwurfActive ? `NACHWURF (${live.nachwurfRemaining.length} offen): ${activeName}` : `Am Wurf: ${activeName}`;
       document.getElementById('scorerInputValue').textContent = scorerInputStr || '0';
       document.getElementById('scorerLastAction').textContent = live.lastAction || '–';
-      const pending = scorerMode === 'dart' ? scorerDartBuffer.reduce((s, d) => s + d.value, 0) : 0;
+      const pending = scorerMode === 'dart' ? scorerDartBuffer.reduce((s, d) => s + d.value, 0) : (scorerInputStr ? (parseInt(scorerInputStr, 10) || 0) : 0);
 
       let rankedIds = [], scratchSet = new Set();
       if (live.legFinished) {
-        rankedIds = m.isQuickMatch ? [...m.playerIds].sort((a, b) => ((m.quickLegs && m.quickLegs[b]) || 0) - ((m.quickLegs && m.quickLegs[a]) || 0)) : [...m.playerIds].sort((a, b) => (live.scores[a]?.remaining ?? 0) - (live.scores[b]?.remaining ?? 0));
+        rankedIds = m.isQuickMatch
+          ? [...m.playerIds].sort((a, b) => ((m.quickLegs && m.quickLegs[b]) || 0) - ((m.quickLegs && m.quickLegs[a]) || 0))
+          : [...m.playerIds].sort((a, b) => {
+              const absA = absentIds.includes(a) ? 1 : 0;
+              const absB = absentIds.includes(b) ? 1 : 0;
+              if (absA !== absB) return absA - absB;
+              return (live.scores[a]?.remaining ?? 0) - (live.scores[b]?.remaining ?? 0);
+            });
         scratchSet = m.isQuickMatch ? new Set() : new Set(rankedIds.slice(Math.max(0, rankedIds.length - scratchCount)));
       }
 
       document.getElementById('scorerPlayersGrid').innerHTML = m.playerIds.map((pid, idx) => {
-        const p = getPlayerById(pid), s = live.scores[pid];
-        const isAbsent = Array.isArray(m.absentIds) && m.absentIds.includes(pid);
+        const p = getPlayerById(pid), s = live.scores[pid], isAbsent = absentIds.includes(pid);
         const act = !live.legFinished && !isAbsent && idx === live.activeIdx;
         const avg = s.darts > 0 ? ((s.scored / s.darts) * 3).toFixed(1) : '0.0';
-        const rem = (act && scorerMode === 'dart' && pending > 0) ? Math.max(0, s.remaining - pending) : s.remaining;
-        const bust = act && scorerMode === 'dart' && pending > 0 && (s.remaining - pending < 0 || ((live.outMode === 'double' || live.outMode === 'master') && s.remaining - pending === 1));
-        const co = (live.outMode === 'double' && !isAbsent && CO[rem]) ? `CO: ${CO[rem]}` : '';
-        let badgeHtml = '', extraClass = isAbsent ? 'is-absent' : '';
-        if (live.legFinished) {
+        const rem = (act && pending > 0) ? Math.max(0, s.remaining - pending) : s.remaining;
+        const bust = act && pending > 0 && (s.remaining - pending < 0 || ((live.outMode === 'double' || live.outMode === 'master') && s.remaining - pending === 1));
+        const co = (live.outMode === 'double' && CO[rem]) ? `CO: ${CO[rem]}` : '';
+        let badgeHtml = '', extraClass = '';
+        if (isAbsent) { extraClass = 'is-absent'; badgeHtml = `<span class="scorer-status-badge scratch">🚫 Nicht angetreten</span>`; }
+        else if (live.legFinished) {
           const rank = rankedIds.indexOf(pid) + 1;
           if (scratchSet.has(pid)) { extraClass = 'is-scratch'; badgeHtml = `<span class="scorer-status-badge scratch">#${rank} • ✕ Kratzer</span>`; }
           else if (m.isQuickMatch && rank === 1) { extraClass = 'is-checked'; badgeHtml = `<span class="scorer-status-badge checked">🏆 Sieger</span>`; }
           else if (s.remaining === 0) { extraClass = 'is-checked'; badgeHtml = `<span class="scorer-status-badge checked">#${rank} • ✓ Fertig</span>`; }
           else badgeHtml = `<span class="scorer-status-badge done">#${rank} • Sicher</span>`;
-        } else if (isAbsent) {
-          badgeHtml = `<span class="scorer-status-badge scratch">🚫 Nicht angetreten</span>`;
+        } else if (s.remaining === 0) {
+          extraClass = 'is-checked'; badgeHtml = `<span class="scorer-status-badge checked">✓ Fertig</span>`;
+        } else if (live.nachwurfActive && (live.nachwurfRemaining || []).includes(idx)) {
+          badgeHtml = `<span class="scorer-status-badge nachwurf">${act ? '🎯 Nachwurf' : '⏳ Nachwurf'}</span>`;
         }
         const legsHtml = m.isQuickMatch ? `<div style="font-size:0.78rem; font-weight:800; color:var(--green); margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : '';
-        const absentBtn = m.isQuickMatch ? '' : `<button type="button" class="scorer-absent-toggle ${isAbsent ? 'active' : ''}" onclick="event.stopPropagation(); toggleAbsent('${m.id}', '${pid}')">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>`;
-        return `<div class="scorer-player-card ${act?'active':''} ${extraClass}" onclick="${isAbsent ? '' : `scorerSelectPlayer(${idx})`}">${badgeHtml}<div class="scorer-player-name">${escapeHtml(p?.name || 'Spieler')}</div>${legsHtml}<div class="scorer-player-rem" style="${bust?'color:var(--red);':''}">${bust?'BUST':rem}</div><div class="scorer-checkout">${co}</div><div class="scorer-meta">Avg ${avg} • Letzte: ${s.last}</div>${absentBtn}</div>`;
+        const absentToggleBtn = m.isQuickMatch ? '' : `<button type="button" class="absent-btn${isAbsent ? ' is-absent' : ''}" style="margin-top:8px; width:auto; padding:3px 10px;" onclick="event.stopPropagation(); toggleAbsent('${m.id}', '${pid}')">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>`;
+        return `<div class="scorer-player-card ${act?'active':''} ${extraClass}" onclick="scorerSelectPlayer(${idx})">${badgeHtml}<div class="scorer-player-name">${escapeHtml(p?.name || 'Spieler')}</div>${legsHtml}<div class="scorer-player-rem" style="${bust?'color:var(--red);':''}">${bust?'BUST':rem}</div><div class="scorer-checkout">${co}</div><div class="scorer-meta">Avg ${avg} • Letzte: ${s.last}</div>${absentToggleBtn}</div>`;
       }).join('');
 
       const summaryBar = document.getElementById('scorerSummaryBar');
@@ -2141,6 +2223,17 @@
 
     let liveSyncActive = false, liveSyncTournamentId = null, liveSyncTargetBoard = null, currentQrBoardNum = null, currentQrIsViewer = false;
     const FIREBASE_CONFIG_KEY = 'dart_kratzer_firebase_config';
+    let boardPresenceMap = {};
+
+    function isBoardOnline(boardNum) {
+      const ts = Number(boardPresenceMap[String(boardNum)] || 0);
+      return ts > 0 && (Date.now() - ts) < 35000;
+    }
+
+    function renderBoardOnlineBadge(boardNum) {
+      if (!liveSyncActive || !isBoardOnline(boardNum)) return '';
+      return `<span class="status-pill done" style="font-size:0.68rem; padding:3px 8px;" title="Smartphone/Tablet ist mit diesem Board verbunden">📱 Online</span>`;
+    }
 
     function parseFirebaseConfigInput(rawText) {
       const text = String(rawText || '').trim(); if (!text) return null;
@@ -2265,7 +2358,7 @@
       state.settings.startScore = startScore; state.settings.outMode = outMode; state.settings.groupSize = Math.min(6, Math.max(2, count));
       state.players = quickPlayers; state.currentRound = 1; state.currentWave = 1; state.history = [];
       const matchId = 'm_quick_' + Date.now();
-      state.matches = [{ id: matchId, wave: 1, board: 1, playerIds: quickPlayers.map(p => p.id), scratchedIds: [], manualDone: false, isQuickMatch: true, legsToWin, quickLegs }];
+      state.matches = [{ id: matchId, wave: 1, board: 1, playerIds: quickPlayers.map(p => p.id), scratchedIds: [], absentIds: [], manualDone: false, isQuickMatch: true, legsToWin, quickLegs }];
       syncSettingsUI(); saveState(); renderAll(); openBoardScorer(matchId);
       showToast(`🎯 Schnellspiel (${startScore} • First to ${legsToWin} Legs) gestartet!`);
     }
@@ -2319,7 +2412,7 @@
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = 'default-app-id';
-    let db = null, auth = null, currentUser = null, unsubscribeSnapshot = null, isApplyingRemote = false;
+    let db = null, auth = null, currentUser = null, unsubscribeSnapshot = null, unsubscribePresence = null, presenceTimer = null, isApplyingRemote = false;
 
     async function ensureFirebase() {
       if (db && currentUser) return true;
@@ -2350,6 +2443,14 @@
     }
 
     function getTournamentDocRef(tid) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid); }
+    function getPresenceDocRef(tid) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid + '_presence'); }
+
+    async function sendBoardHeartbeat(tid, boardNum) {
+      if (isReadOnlyMode || !tid || !boardNum || !db || !currentUser) return;
+      try {
+        await setDoc(getPresenceDocRef(tid), { [String(boardNum)]: Date.now() }, { merge: true });
+      } catch (e) {}
+    }
 
     window._pushLiveSyncState = async (localState) => {
       if (isReadOnlyMode || !liveSyncActive || !liveSyncTournamentId || !db || !currentUser || isApplyingRemote) return;
@@ -2360,10 +2461,26 @@
     async function connectToTournament(tid, boardNum = null, readonly = false) {
       if (!(await ensureFirebase())) return;
       if (unsubscribeSnapshot) unsubscribeSnapshot();
+      if (unsubscribePresence) unsubscribePresence();
+      if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
       liveSyncTournamentId = tid;
       liveSyncTargetBoard = (!readonly && boardNum) ? parseInt(boardNum, 10) : null;
       liveSyncActive = true;
       updateLiveSyncUI(); renderAll();
+
+      // Heartbeat für verbundenes Board-Smartphone starten
+      if (liveSyncTargetBoard && !readonly) {
+        sendBoardHeartbeat(tid, liveSyncTargetBoard);
+        presenceTimer = setInterval(() => sendBoardHeartbeat(tid, liveSyncTargetBoard), 12000);
+      }
+
+      // Präsenz-Status aller Boards live empfangen
+      unsubscribePresence = onSnapshot(getPresenceDocRef(tid), (snap) => {
+        boardPresenceMap = snap.exists() ? (snap.data() || {}) : {};
+        renderCurrentRound();
+        renderAllBoardsView();
+      });
+
       unsubscribeSnapshot = onSnapshot(getTournamentDocRef(tid), (snap) => {
         if (!snap.exists()) { if (!readonly) window._pushLiveSyncState(state); return; }
         const data = snap.data(); if (!data?.payload) return;
@@ -2383,7 +2500,10 @@
     window._toggleLiveSyncInternal = async () => {
       if (liveSyncActive) {
         if (unsubscribeSnapshot) unsubscribeSnapshot();
-        unsubscribeSnapshot = null; liveSyncActive = false; liveSyncTournamentId = null; liveSyncTargetBoard = null;
+        if (unsubscribePresence) unsubscribePresence();
+        if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+        unsubscribeSnapshot = null; unsubscribePresence = null; boardPresenceMap = {};
+        liveSyncActive = false; liveSyncTournamentId = null; liveSyncTargetBoard = null;
         updateLiveSyncUI(); renderAll(); showToast('Live-Sync getrennt.'); return;
       }
       await connectToTournament('t_' + Math.random().toString(36).slice(2, 10), null, false);
