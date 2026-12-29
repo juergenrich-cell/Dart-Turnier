@@ -372,7 +372,7 @@
     .absent-btn { background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-muted); }
     .absent-btn.is-absent { background: var(--red-glow); border-color: rgba(242, 139, 130, 0.55); color: var(--red); }
 
-    .tv-board-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .tv-board-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
     .tv-free-placeholder { text-align: center; color: var(--text-muted); font-size: 0.88rem; padding: 18px 8px; }
 
     @keyframes boardAlertPulse {
@@ -1795,7 +1795,7 @@
               }).join('')}
             </div>
             <div class="tv-board-footer tv-controls-hide">
-              <div style="display:flex; gap:6px;">${linkBtn}<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button></div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">${linkBtn}<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button></div>
               <button class="btn btn-secondary btn-sm" type="button" onclick="markBoardDone('${m.id}')">${done ? 'Wieder öffnen' : '✓ Fertig'}</button>
             </div>
           </div>`);
