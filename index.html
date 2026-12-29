@@ -1412,6 +1412,19 @@
       return a;
     }
 
+    function buildBalancedGroups(shuffledPlayers, groupSize) {
+      const groups = [];
+      for (let i = 0; i < shuffledPlayers.length; i += groupSize) groups.push(shuffledPlayers.slice(i, i + groupSize));
+      if (groups.length >= 2 && groups[groups.length - 1].length === 1) groups[groups.length - 2].push(groups.pop()[0]);
+      while (groups.length >= 2) {
+        const lastIdx = groups.length - 1; let donorIdx = -1;
+        for (let i = lastIdx - 1; i >= 0; i--) { if (groups[i].length - groups[lastIdx].length >= 2) { donorIdx = i; break; } }
+        if (donorIdx === -1) break;
+        groups[lastIdx].push(groups[donorIdx].pop());
+      }
+      return groups;
+    }
+
     function drawNewRound(force = false) {
       if (isReadOnlyMode) return;
       const active = getActivePlayers();
