@@ -2611,33 +2611,38 @@
           const o = JSON.parse(rawObj.replace(/\/\/.*$/gm, '').replace(/([,{]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}'));
           if (o?.apiKey && o?.projectId) return o;
         }
-    function saveState(skipRemote = false) {
-      if (isReadOnlyMode) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (!skipRemote && liveSyncActive && typeof window._pushLiveSyncState === 'function') window._pushLiveSyncState(state);
-        const hint = document.getElementById('settingsSaveHint');
-        if (hint) {
-          hint.textContent = skipRemote ? 'Lokal (wartet auf OK)' : (liveSyncActive ? 'Live synchronisiert' : 'Gespeichert');
-          clearTimeout(window._saveHintTimer);
-          window._saveHintTimer = setTimeout(() => { hint.textContent = 'Auto-Save aktiv'; }, 1200);
-        }
       } catch (e) {}
+      return null;
     }
-    function updateCurrentVisitLiveText() {
-      const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
-      const live = getMatchLiveData(m);
-      if (scorerMode === 'dart') {
-        const pending = scorerDartBuffer.reduce((s, d) => s + d.value, 0);
-        live.pendingPoints = scorerDartBuffer.length ? pending : 0;
-        live.currentVisitText = scorerDartBuffer.length ? `${scorerDartBuffer.map(d => d.label).join(' · ')} (= ${pending})` : '';
-      } else {
-        const pending = scorerInputStr ? (parseInt(scorerInputStr, 10) || 0) : 0;
-        live.pendingPoints = pending;
-        live.currentVisitText = scorerInputStr ? `${scorerInputStr} Punkte` : '';
+
+    function updateFirebaseConfigStatusUI() {
+      const el = document.getElementById('firebaseConfigStatus');
+      if (!el) return;
+      try {
+        const custom = localStorage.getItem(FIREBASE_CONFIG_KEY);
+        if (custom) {
+          const o = JSON.parse(custom);
+          el.textContent = `Eigene Config aktiv: ${o.projectId || 'OK'}`;
+          el.style.color = 'var(--green)';
+        } else {
+          el.textContent = 'Standard-Config aktiv.';
+          el.style.color = 'var(--text-muted)';
+        }
+      } catch (e) {
+        el.textContent = 'Fehler beim Lesen der Config.';
+        el.style.color = 'var(--red)';
       }
-      saveState(Boolean(state.settings.syncOnlyOnCommit)); renderCurrentRound(); renderAllBoardsView();
     }
+
+    function saveCustomFirebaseConfig() {
+      const raw = document.getElementById('firebaseConfigInput')?.value || '';
+      const cfg = parseFirebaseConfigInput(raw);
+      if (!cfg) return showToast('Ungültige Firebase-Konfiguration.');
+      localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(cfg));
+      updateFirebaseConfigStatusUI();
+      showToast('Firebase-Config gespeichert! Bitte Seite neu laden.');
+    }
+
     function clearCustomFirebaseConfig() { localStorage.removeItem(FIREBASE_CONFIG_KEY); document.getElementById('firebaseConfigInput').value = ''; updateFirebaseConfigStatusUI(); showToast('Config gelöscht.'); }
 
     function buildShareUrl(boardNum = null, readonly = false) {
