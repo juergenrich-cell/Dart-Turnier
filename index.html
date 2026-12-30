@@ -1065,7 +1065,7 @@
 
     let state = {
       settings: { maxLives: 4, boards: 8, groupSize: 2, startScore: 501, outMode: 'double', scratchesPerGroup: 2, avoidRematches: true, soundEnabled: true, nachwurfEnabled: true },
-      players: [], currentRound: 0, currentWave: 1, matches: [], history: [], lastRoundRematchCount: 0
+      players: [], currentRound: 0, currentWave: 1, matches: [], history: [], lastRoundRematchCount: 0, roundStartedAt: null
     };
 
     let boardFilter = 'all', rankFilter = 'all', participantListCollapsed = false, audioCtx = null;
@@ -1127,7 +1127,8 @@
               currentWave: parsed.currentWave || 1,
               matches: Array.isArray(parsed.matches) ? parsed.matches : [],
               history: Array.isArray(parsed.history) ? parsed.history : [],
-              lastRoundRematchCount: parsed.lastRoundRematchCount || 0
+              lastRoundRematchCount: parsed.lastRoundRematchCount || 0,
+              roundStartedAt: parsed.roundStartedAt || null
             };
             if (state.matches.length === 0 && state.history.length === 0) { state.currentRound = 0; state.currentWave = 1; }
           }
@@ -1511,6 +1512,7 @@
         });
       }
       state.currentRound += 1; state.currentWave = 1;
+      state.roundStartedAt = Date.now();
       const groups = buildBalancedGroups(shuffle(active), state.settings.groupSize);
       const maxBoards = state.settings.boards;
       state.matches = groups.map((grp, i) => {
@@ -1643,11 +1645,51 @@
       const totalWaves = getTotalWaves();
       if (totalWaves <= 0) return '';
       const doneCount = state.matches.filter(isMatchDone).length;
+      const openTotal = state.matches.length - doneCount;
       const pct = Math.round((doneCount / state.matches.length) * 100);
       const hasNext = state.currentWave < totalWaves;
+
+      // Geschätzte Restzeit & Uhrzeit für den nächsten Durchgang / die nächste Runde berechnen
+      let etaHtml = '';
+      if (openTotal > 0) {
+        const waveMatches = getMatchesForWave(state.currentWave);
+        const waveOpen = waveMatches.filter(m => !isMatchDone(m)).length;
+        const defaultMinPerWave = Math.max(6, Math.round((state.settings.groupSize || 4) * ((state.settings.startScore || 501) >= 501 ? 3 : 2)));
+        let estMinPerWave = defaultMinPerWave;
+
+        if (state.roundStartedAt && doneCount >= 2) {
+          const elapsedMin = (Date.now() - state.roundStartedAt) / 60000;
+          if (elapsedMin >= 1) {
+            const wavesCompletedEq = doneCount / Math.max(1, state.settings.boards || 1);
+            const measured = elapsedMin / Math.max(0.25, wavesCompletedEq);
+            estMinPerWave = Math.max(3, Math.min(35, Math.round(measured)));
+          }
+        }
+
+        const estWaveRemaining = waveOpen === 0 ? 0 : Math.max(1, Math.round((waveOpen / Math.max(1, waveMatches.length)) * estMinPerWave));
+        const remainingFullWaves = Math.max(0, totalWaves - state.currentWave);
+        const estTotalRemaining = estWaveRemaining + (remainingFullWaves * estMinPerWave);
+
+        const formatTime = mins => {
+          const d = new Date(Date.now() + mins * 60000);
+          return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+        };
+
+        if (hasNext) {
+          etaHtml = `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:0.8rem; color:var(--text-muted);">
+            <span class="status-pill free">⏱ Nächster Durchgang (D${state.currentWave + 1}): ca. ${estWaveRemaining} Min. (${formatTime(estWaveRemaining)})</span>
+            <span style="opacity:0.85;">Runde fertig: ca. ${estTotalRemaining} Min. (${formatTime(estTotalRemaining)})</span>
+          </div>`;
+        } else {
+          etaHtml = `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:0.8rem; color:var(--text-muted);">
+            <span class="status-pill free">⏱ Nächste Runde voraussichtlich in ca. ${estWaveRemaining} Min. (${formatTime(estWaveRemaining)})</span>
+          </div>`;
+        }
+      }
+
       const tabs = [];
       for (let w = 1; w <= totalWaves; w++) tabs.push(`<button class="wave-tab-btn ${w===state.currentWave?'active':''} ${isWaveDone(w)?'done':''}" onclick="setCurrentWave(${w})">D${w}</button>`);
-      return `<div class="wave-bar"><div class="wave-bar-top"><span class="wave-title">Durchgang ${state.currentWave} von ${totalWaves} • ${doneCount}/${state.matches.length} Spiele fertig</span>${hasNext ? `<button class="btn btn-primary btn-sm" onclick="advanceToNextWave()">Nächster Durchgang →</button>` : ''}</div><div class="wave-progress-wrap"><div class="wave-progress-fill" style="width:${pct}%"></div></div><div class="wave-tabs">${tabs.join('')}</div></div>`;
+      return `<div class="wave-bar"><div class="wave-bar-top"><span class="wave-title">Durchgang ${state.currentWave} von ${totalWaves} • ${doneCount}/${state.matches.length} Spiele fertig</span>${hasNext ? `<button class="btn btn-primary btn-sm" onclick="advanceToNextWave()">Nächster Durchgang →</button>` : ''}</div>${etaHtml}<div class="wave-progress-wrap"><div class="wave-progress-fill" style="width:${pct}%"></div></div><div class="wave-tabs">${tabs.join('')}</div></div>`;
     }
 
     function renderKPIs() {
