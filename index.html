@@ -2242,8 +2242,22 @@
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
       const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
       if (scratchBtn) {
-        if (m.isQuickMatch) scratchBtn.style.display = 'none';
-        else { scratchBtn.style.display = 'inline-flex'; scratchBtn.textContent = scratchCount === 1 ? '✕ Letzten kratzen & übernehmen' : `✕ Letzte ${scratchCount} kratzen & übernehmen`; }
+        if (m.isQuickMatch) {
+          scratchBtn.style.display = 'none';
+        } else {
+          scratchBtn.style.display = 'inline-flex';
+          scratchBtn.textContent = scratchCount === 1 ? '✕ Letzten kratzen & übernehmen' : `✕ Letzte ${scratchCount} kratzen & übernehmen`;
+          if (live.legFinished) {
+            scratchBtn.style.boxShadow = '0 0 0 3px var(--red-glow), 0 4px 14px var(--red-glow)';
+            const overlayEl = document.getElementById('boardScorerOverlay');
+            if (overlayEl) {
+              overlayEl.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            setTimeout(() => { scratchBtn.focus({ preventScroll: true }); }, 150);
+          } else {
+            scratchBtn.style.boxShadow = '';
+          }
+        }
       }
       const activeName = getPlayerById(m.playerIds[live.activeIdx])?.name || '-';
       document.getElementById('scorerActiveLabel').textContent = live.legFinished ? (m.isQuickMatch ? 'MATCH BEENDET!' : 'SPIEL BEENDET – Ergebnis übernehmen!') : live.nachwurfActive ? `NACHWURF (${live.nachwurfRemaining.length} offen): ${activeName}` : `Am Wurf: ${activeName}`;
