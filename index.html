@@ -1710,38 +1710,66 @@
 
       const total = state.players.length;
       const maxLives = state.settings.maxLives || 4;
-      const activePlayers = getActivePlayers();
-      const active = activePlayers.length;
-      const elim = total - active;
+      const isRoundFiltered = historyViewActive && selectedRound !== 'all';
 
-      // Aktive Spieler nach Anzahl Kratzer zählen (1, 2, 3 ...)
+      let active = 0;
+      let elim = 0;
       const scratchCounts = {};
-      activePlayers.forEach(p => {
-        if (p.scratches > 0 && p.scratches < maxLives) {
-          scratchCounts[p.scratches] = (scratchCounts[p.scratches] || 0) + 1;
-        }
-      });
+
+      if (isRoundFiltered) {
+        const targetRound = Number(selectedRound);
+        const playerScratches = new Map();
+        state.players.forEach(p => playerScratches.set(p.name, 0));
+
+        // Alle Kratzer bis einschließlich der gefilterten Runde aufsummieren
+        const allRows = getAllMatchesTableRows();
+        allRows.forEach(r => {
+          if (r.round <= targetRound && r.scratches && r.scratches !== '–') {
+            r.scratches.split(',').map(s => s.trim()).filter(Boolean).forEach(name => {
+              playerScratches.set(name, (playerScratches.get(name) || 0) + 1);
+            });
+          }
+        });
+
+        playerScratches.forEach(sc => {
+          if (sc >= maxLives) {
+            elim++;
+          } else {
+            active++;
+            if (sc > 0) scratchCounts[sc] = (scratchCounts[sc] || 0) + 1;
+          }
+        });
+      } else {
+        const activePlayers = getActivePlayers();
+        active = activePlayers.length;
+        elim = total - active;
+        activePlayers.forEach(p => {
+          if (p.scratches > 0 && p.scratches < maxLives) {
+            scratchCounts[p.scratches] = (scratchCounts[p.scratches] || 0) + 1;
+          }
+        });
+      }
+
       const scratchParts = [];
       for (let s = 1; s < maxLives; s++) {
         if (scratchCounts[s]) scratchParts.push(`${s}K: ${scratchCounts[s]}`);
       }
       const scratchSummary = scratchParts.length ? scratchParts.join(' · ') : '0 Kratzer';
 
-      if (lblTotal) lblTotal.textContent = 'Spieler (Gesamt / Aktiv)';
+      if (lblTotal) lblTotal.textContent = isRoundFiltered ? `Spieler (Gesamt / Aktiv R${selectedRound})` : 'Spieler (Gesamt / Aktiv)';
       document.getElementById('kpiTotal').textContent = `${total} / ${active}`;
 
-      if (lblActive) lblActive.textContent = 'Spieler mit 1 / 2 / 3 Kratzern';
+      if (lblActive) lblActive.textContent = isRoundFiltered ? `Kratzer nach R${selectedRound}` : 'Spieler mit 1 / 2 / 3 Kratzern';
       const kpiActiveEl = document.getElementById('kpiActive');
       kpiActiveEl.textContent = scratchSummary;
       kpiActiveEl.style.fontSize = scratchParts.length > 2 ? '1.15rem' : '1.45rem';
 
-      if (lblElim) lblElim.textContent = 'Ausgeschieden';
+      if (lblElim) lblElim.textContent = isRoundFiltered ? `Ausgeschieden (bis R${selectedRound})` : 'Ausgeschieden';
       document.getElementById('kpiEliminated').textContent = elim;
 
-      if (historyViewActive && selectedRound !== 'all') {
-        const roundNum = Number(selectedRound);
+      if (isRoundFiltered) {
         if (lblRound) lblRound.textContent = `Gefilterte Runde`;
-        document.getElementById('kpiRound').textContent = `R${roundNum}`;
+        document.getElementById('kpiRound').textContent = `R${Number(selectedRound)}`;
       } else {
         if (lblRound) lblRound.textContent = 'Aktuelle Runde';
         document.getElementById('kpiRound').textContent = state.currentRound;
