@@ -1111,7 +1111,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v2.5';
+    const APP_VERSION = 'v3.0';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -1208,20 +1208,27 @@
               lastRoundRematchCount: parsed.lastRoundRematchCount || 0,
               roundStartedAt: parsed.roundStartedAt || null
             };
-            if (state.matches.length === 0 && state.history.length === 0) { state.currentRound = 0; state.currentWave = 1; }
           }
         }
-      } catch (e) {}
+      } catch (e) { console.warn('Fehler beim Laden des Spielstands:', e); }
     }
 
-    function saveState() {
+    function saveState(changedBoardNum = null) {
       if (isReadOnlyMode) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (liveSyncActive && typeof window._pushLiveSyncState === 'function') window._pushLiveSyncState(state);
+        if (liveSyncActive) {
+          if (changedBoardNum !== null && typeof window._pushBoardState === 'function') {
+            window._pushBoardState(changedBoardNum);
+          } else if (typeof window._pushLiveSyncState === 'function') {
+            window._pushLiveSyncState(state);
+          }
+        }
         const hint = document.getElementById('settingsSaveHint');
         if (hint) {
-          hint.textContent = liveSyncActive ? 'Live synchronisiert' : 'Gespeichert';
+          hint.textContent = liveSyncActive
+            ? (changedBoardNum !== null ? `Board ${changedBoardNum} live gesendet` : 'Live synchronisiert')
+            : 'Gespeichert';
           clearTimeout(window._saveHintTimer);
           window._saveHintTimer = setTimeout(() => { hint.textContent = 'Auto-Save aktiv'; }, 1200);
         }
@@ -2333,7 +2340,7 @@
         const hint = document.getElementById('settingsSaveHint');
         if (hint) hint.textContent = 'Lokal (wartet auf OK)';
       } else {
-        saveState();
+        saveState(m.board);
       }
       renderCurrentRound(); renderAllBoardsView();
     }
@@ -2377,7 +2384,7 @@
 
     function scorerSelectPlayer(idx) {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
-      const live = getMatchLiveData(m); live.activeIdx = idx; live.currentVisitText = ''; live.pendingPoints = 0; scorerInputStr = ''; saveState(); renderBoardScorer();
+      const live = getMatchLiveData(m); live.activeIdx = idx; live.currentVisitText = ''; live.pendingPoints = 0; scorerInputStr = ''; saveState(m.board); renderBoardScorer();
     }
     function scorerPressDigit(d) {
       if (scorerInputStr.length >= 3) return;
@@ -2418,21 +2425,21 @@
           live.legFinished = true;
           live.lastAction = `🏆 ${pObj?.name} gewinnt das Match (${m.quickLegs[pid]}:${target})!`;
           showToast(`🏆 ${pObj?.name} gewinnt das Match!`);
-          saveState(); renderBoardScorer(); return;
+          saveState(m.board); renderBoardScorer(); return;
         } else {
           showToast(`🎯 Leg an ${pObj?.name}! (${m.quickLegs[pid]}/${target} Legs) – nächstes Leg startet`);
           m.playerIds.forEach(id => { live.scores[id] = { remaining: live.startScore, darts: 0, scored: 0, last: '–' }; });
           live.throwLog = []; live.nachwurfActive = false; live.nachwurfRemaining = []; live.activeIdx = (currentIdx + 1) % m.playerIds.length;
           live.lastAction = `Leg gewonnen: ${pObj?.name} (${m.quickLegs[pid]}/${target})`;
-          saveState(); renderBoardScorer(); return;
+          saveState(m.board); renderBoardScorer(); return;
         }
       }
 
       if (live.nachwurfActive) {
         live.nachwurfRemaining = live.nachwurfRemaining.filter(i => i !== currentIdx && !absentIds.includes(m.playerIds[i]));
-        if (live.nachwurfRemaining.length > 0) { live.activeIdx = live.nachwurfRemaining[0]; saveState(); renderBoardScorer(); return; }
+        if (live.nachwurfRemaining.length > 0) { live.activeIdx = live.nachwurfRemaining[0]; saveState(m.board); renderBoardScorer(); return; }
         live.nachwurfActive = false; live.legFinished = true; live.lastAction = `${live.lastAction} • Spiel beendet!`;
-        playBoardDoneSound(false); showToast('Nachwurf beendet! Jetzt Ergebnis übernehmen.'); saveState(); renderBoardScorer(); return;
+        playBoardDoneSound(false); showToast('Nachwurf beendet! Jetzt Ergebnis übernehmen.'); saveState(m.board); renderBoardScorer(); return;
       }
 
       if (!bust && newRem === 0) {
@@ -2445,10 +2452,10 @@
           if (remPlayers.length > 0) {
             live.nachwurfActive = true; live.nachwurfRemaining = remPlayers; live.activeIdx = remPlayers[0];
             live.lastAction = `${pObj?.name} checkt aus! Nachwurf für ${remPlayers.length} Spieler`;
-            showToast(`🎯 ${pObj?.name} fertig! Nachwurf startet.`); saveState(); renderBoardScorer(); return;
+            showToast(`🎯 ${pObj?.name} fertig! Nachwurf startet.`); saveState(m.board); renderBoardScorer(); return;
           }
         }
-        playBoardDoneSound(false); showToast(`🎯 ${pObj?.name} checkt aus!`); live.legFinished = true; saveState(); renderBoardScorer(); return;
+        playBoardDoneSound(false); showToast(`🎯 ${pObj?.name} checkt aus!`); live.legFinished = true; saveState(m.board); renderBoardScorer(); return;
       }
 
       let nextIdx = (live.activeIdx + 1) % m.playerIds.length, guard = 0;
@@ -2458,7 +2465,7 @@
         nextIdx = (nextIdx + 1) % m.playerIds.length;
         guard++;
       }
-      live.activeIdx = nextIdx; saveState(); renderBoardScorer();
+      live.activeIdx = nextIdx; saveState(m.board); renderBoardScorer();
     }
 
     function undoScorerTurn() {
@@ -2469,7 +2476,7 @@
       live.throwLog = typeof prev.throwLogLen === 'number' ? live.throwLog.slice(0, prev.throwLogLen) : live.throwLog.slice(0, -1);
       live.nachwurfActive = Boolean(prev.nachwurfActive); live.nachwurfRemaining = prev.nachwurfRemaining || []; live.legFinished = Boolean(prev.legFinished);
       if (prev.quickLegs) m.quickLegs = prev.quickLegs;
-      scorerClearInput(); saveState(); renderBoardScorer();
+      scorerClearInput(); saveState(m.board); renderBoardScorer();
     }
 
     function changeScorerStartScore() {
@@ -2480,14 +2487,14 @@
     function changeScorerOutMode() {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const mode = document.getElementById('scorerOutMode').value;
-      state.settings.outMode = mode; m.liveScoring.outMode = mode; syncSettingsUI(); saveState(); renderBoardScorer();
+      state.settings.outMode = mode; m.liveScoring.outMode = mode; syncSettingsUI(); saveState(m.board); renderBoardScorer();
     }
     function resetScorerLeg() {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const live = getMatchLiveData(m);
       live.activeIdx = 0; live.lastAction = 'Neues Leg'; live.undoStack = []; live.throwLog = []; live.nachwurfActive = false; live.nachwurfRemaining = []; live.legFinished = false; live.currentVisitText = ''; live.pendingPoints = 0;
       m.playerIds.forEach(pid => { live.scores[pid] = { remaining: live.startScore, darts: 0, scored: 0, last: '–' }; });
-      scorerClearInput(); saveState(); renderBoardScorer();
+      scorerClearInput(); saveState(m.board); renderBoardScorer();
     }
 
     function applyLastTwoScratches() {
@@ -2801,10 +2808,11 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = 'default-app-id';
-    let db = null, auth = null, currentUser = null, unsubscribeSnapshot = null, unsubscribePresence = null, presenceTimer = null, isApplyingRemote = false;
+    let db = null, auth = null, currentUser = null;
+    let unsubscribeSnapshot = null, unsubscribeBoards = null, unsubscribePresence = null, presenceTimer = null, isApplyingRemote = false;
 
     async function ensureFirebase() {
       if (db && currentUser) return true;
@@ -2835,7 +2843,19 @@
     }
 
     function getTournamentDocRef(tid) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid); }
+    function getBoardDocRef(tid, boardNum) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid, 'boards', 'board_' + boardNum); }
+    function getBoardsColRef(tid) { return collection(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid, 'boards'); }
     function getPresenceDocRef(tid) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid + '_presence'); }
+
+    function stripLiveScoringForMainDoc(localState) {
+      return {
+        ...localState,
+        matches: (localState.matches || []).map(m => {
+          const { liveScoring, ...rest } = m;
+          return rest;
+        })
+      };
+    }
 
     async function sendBoardHeartbeat(tid, boardNum) {
       if (isReadOnlyMode || !tid || !boardNum || !db || !currentUser) return;
@@ -2851,15 +2871,37 @@
       } catch (e) {}
     }
 
+    window._pushBoardState = async (boardNum) => {
+      if (isReadOnlyMode || !liveSyncActive || !liveSyncTournamentId || !db || !currentUser || isApplyingRemote) return;
+      const m = (state.matches || []).find(x => x.board === boardNum && (x.wave || 1) === (state.currentWave || 1));
+      if (!m || !m.liveScoring) return;
+      try {
+        await setDoc(getBoardDocRef(liveSyncTournamentId, boardNum), {
+          matchId: m.id,
+          board: boardNum,
+          wave: m.wave || 1,
+          liveScoring: JSON.stringify(m.liveScoring),
+          updatedAt: Date.now()
+        });
+      } catch (err) {
+        console.error('Board-Sync Push Fehler:', err);
+      }
+    };
+
     window._pushLiveSyncState = async (localState) => {
       if (isReadOnlyMode || !liveSyncActive || !liveSyncTournamentId || !db || !currentUser || isApplyingRemote) return;
-      try { await setDoc(getTournamentDocRef(liveSyncTournamentId), { payload: JSON.stringify(localState), updatedAt: Date.now() }); }
-      catch (err) { console.error('Live-Sync Push Fehler:', err); }
+      try {
+        const slimState = stripLiveScoringForMainDoc(localState);
+        await setDoc(getTournamentDocRef(liveSyncTournamentId), { payload: JSON.stringify(slimState), updatedAt: Date.now() });
+      } catch (err) {
+        console.error('Live-Sync Push Fehler:', err);
+      }
     };
 
     async function connectToTournament(tid, boardNum = null, readonly = false) {
       if (!(await ensureFirebase())) return;
       if (unsubscribeSnapshot) unsubscribeSnapshot();
+      if (unsubscribeBoards) unsubscribeBoards();
       if (unsubscribePresence) unsubscribePresence();
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
       liveSyncTournamentId = tid;
@@ -2879,24 +2921,58 @@
       }
       updateLiveSyncUI(); renderAll();
 
-      // Heartbeat für verbundenes Board-Smartphone starten
       if (liveSyncTargetBoard && !readonly) {
         sendBoardHeartbeat(tid, liveSyncTargetBoard);
         presenceTimer = setInterval(() => sendBoardHeartbeat(tid, liveSyncTargetBoard), 12000);
       }
 
-      // Präsenz-Status aller Boards live empfangen
       unsubscribePresence = onSnapshot(getPresenceDocRef(tid), (snap) => {
         boardPresenceMap = snap.exists() ? (snap.data() || {}) : {};
         renderCurrentRound();
         renderAllBoardsView();
       });
 
+      const applyBoardDoc = (data) => {
+        if (!data || !data.matchId || !data.liveScoring) return;
+        try {
+          const parsedLive = JSON.parse(data.liveScoring);
+          const m = (state.matches || []).find(x => x.id === data.matchId);
+          if (m) {
+            isApplyingRemote = true;
+            m.liveScoring = parsedLive;
+            if (!readonly) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderCurrentRound();
+            renderAllBoardsView();
+            if (activeScorerMatchId === m.id) renderBoardScorer();
+          }
+        } catch (e) {} finally { isApplyingRemote = false; }
+      };
+
+      if (liveSyncTargetBoard && !readonly) {
+        unsubscribeBoards = onSnapshot(getBoardDocRef(tid, liveSyncTargetBoard), (snap) => {
+          if (snap.exists()) applyBoardDoc(snap.data());
+        });
+      } else {
+        unsubscribeBoards = onSnapshot(getBoardsColRef(tid), (colSnap) => {
+          colSnap.docChanges().forEach(change => {
+            if (change.type === 'added' || change.type === 'modified') {
+              applyBoardDoc(change.doc.data());
+            }
+          });
+        });
+      }
+
       unsubscribeSnapshot = onSnapshot(getTournamentDocRef(tid), (snap) => {
         if (!snap.exists()) { if (!readonly) window._pushLiveSyncState(state); return; }
         const data = snap.data(); if (!data?.payload) return;
         try {
-          isApplyingRemote = true; state = JSON.parse(data.payload);
+          isApplyingRemote = true;
+          const prevLiveByMatch = new Map();
+          (state.matches || []).forEach(m => { if (m.liveScoring) prevLiveByMatch.set(m.id, m.liveScoring); });
+          state = JSON.parse(data.payload);
+          (state.matches || []).forEach(m => {
+            if (!m.liveScoring && prevLiveByMatch.has(m.id)) m.liveScoring = prevLiveByMatch.get(m.id);
+          });
           if (!readonly) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           syncSettingsUI(); renderAll();
           if (activeScorerMatchId) renderBoardScorer();
@@ -2926,9 +3002,10 @@
           await clearBoardHeartbeat(liveSyncTournamentId, liveSyncTargetBoard);
         }
         if (unsubscribeSnapshot) unsubscribeSnapshot();
+        if (unsubscribeBoards) unsubscribeBoards();
         if (unsubscribePresence) unsubscribePresence();
         if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
-        unsubscribeSnapshot = null; unsubscribePresence = null; boardPresenceMap = {};
+        unsubscribeSnapshot = null; unsubscribeBoards = null; unsubscribePresence = null; boardPresenceMap = {};
         liveSyncActive = false; liveSyncTournamentId = null; liveSyncTargetBoard = null;
         updateLiveSyncUI(); renderAll(); showToast('Live-Sync getrennt.'); return;
       }
