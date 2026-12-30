@@ -669,6 +669,10 @@
               <input type="checkbox" id="settingNachwurfEnabled" checked onchange="updateSettings()" />
               <span>Nachwurf nach Checkout (nachfolgende Spieler dürfen noch werfen)</span>
             </label>
+            <label class="pro-toggle" style="grid-column: 1 / -1;">
+              <input type="checkbox" id="settingSyncOnlyOnCommit" onchange="updateSettings()" />
+              <span>Senden-Bremse (Live-Sync erst bei OK ↵ – stabiler bei schwachem WLAN)</span>
+            </label>
           </div>
 
           <h3 style="font-size:0.9rem; margin-bottom:10px; color:var(--text-muted);">Schnell-Test &amp; Verwaltung</h3>
@@ -1123,6 +1127,7 @@
         avoidRematches: true,
         soundEnabled: true,
         nachwurfEnabled: true,
+        syncOnlyOnCommit: false,
         tournamentMode: 'single'
       },
       players: [],
@@ -1191,6 +1196,7 @@
                 avoidRematches: parsed.settings?.avoidRematches ?? true,
                 soundEnabled: parsed.settings?.soundEnabled ?? true,
                 nachwurfEnabled: parsed.settings?.nachwurfEnabled ?? true,
+                syncOnlyOnCommit: Boolean(parsed.settings?.syncOnlyOnCommit),
                 tournamentMode: parsed.settings?.tournamentMode ?? 'single'
               },
               players: Array.isArray(parsed.players) ? parsed.players : [],
@@ -1282,6 +1288,8 @@
       document.getElementById('settingAvoidRematches').checked = Boolean(state.settings.avoidRematches);
       document.getElementById('settingSoundEnabled').checked = Boolean(state.settings.soundEnabled);
       document.getElementById('settingNachwurfEnabled').checked = state.settings.nachwurfEnabled !== false;
+      const syncCommitEl = document.getElementById('settingSyncOnlyOnCommit');
+      if (syncCommitEl) syncCommitEl.checked = Boolean(state.settings.syncOnlyOnCommit);
     }
 
     function updateSettings() {
@@ -1304,6 +1312,7 @@
       state.settings.avoidRematches = Boolean(document.getElementById('settingAvoidRematches').checked);
       state.settings.soundEnabled = Boolean(document.getElementById('settingSoundEnabled').checked);
       state.settings.nachwurfEnabled = Boolean(document.getElementById('settingNachwurfEnabled').checked);
+      state.settings.syncOnlyOnCommit = Boolean(document.getElementById('settingSyncOnlyOnCommit')?.checked);
       document.getElementById('settingBoards').value = boards;
 
       state.matches.forEach(m => {
@@ -2602,23 +2611,32 @@
           const o = JSON.parse(rawObj.replace(/\/\/.*$/gm, '').replace(/([,{]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}'));
           if (o?.apiKey && o?.projectId) return o;
         }
-      } catch (e) {}
-      return null;
-    }
-
-    function updateFirebaseConfigStatusUI() {
-      const input = document.getElementById('firebaseConfigInput'), status = document.getElementById('firebaseConfigStatus');
-      if (!status) return;
+    function saveState(skipRemote = false) {
+      if (isReadOnlyMode) return;
       try {
-        const saved = localStorage.getItem(FIREBASE_CONFIG_KEY);
-        if (saved) { const cfg = JSON.parse(saved); if (input && !input.value.trim()) input.value = JSON.stringify(cfg, null, 2); status.textContent = `✓ Gespeichert für Projekt: ${cfg.projectId || 'unbekannt'}`; status.style.color = 'var(--green)'; }
-        else { status.textContent = 'Standard-Config aktiv (optional eigene eintragen).'; status.style.color = 'var(--text-muted)'; }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (!skipRemote && liveSyncActive && typeof window._pushLiveSyncState === 'function') window._pushLiveSyncState(state);
+        const hint = document.getElementById('settingsSaveHint');
+        if (hint) {
+          hint.textContent = skipRemote ? 'Lokal (wartet auf OK)' : (liveSyncActive ? 'Live synchronisiert' : 'Gespeichert');
+          clearTimeout(window._saveHintTimer);
+          window._saveHintTimer = setTimeout(() => { hint.textContent = 'Auto-Save aktiv'; }, 1200);
+        }
       } catch (e) {}
     }
-    function saveCustomFirebaseConfig() {
-      const parsed = parseFirebaseConfigInput(document.getElementById('firebaseConfigInput')?.value);
-      if (!parsed) return showToast('Ungültige Config!');
-      localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(parsed)); updateFirebaseConfigStatusUI(); showToast('Firebase-Config gespeichert!');
+    function updateCurrentVisitLiveText() {
+      const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
+      const live = getMatchLiveData(m);
+      if (scorerMode === 'dart') {
+        const pending = scorerDartBuffer.reduce((s, d) => s + d.value, 0);
+        live.pendingPoints = scorerDartBuffer.length ? pending : 0;
+        live.currentVisitText = scorerDartBuffer.length ? `${scorerDartBuffer.map(d => d.label).join(' · ')} (= ${pending})` : '';
+      } else {
+        const pending = scorerInputStr ? (parseInt(scorerInputStr, 10) || 0) : 0;
+        live.pendingPoints = pending;
+        live.currentVisitText = scorerInputStr ? `${scorerInputStr} Punkte` : '';
+      }
+      saveState(Boolean(state.settings.syncOnlyOnCommit)); renderCurrentRound(); renderAllBoardsView();
     }
     function clearCustomFirebaseConfig() { localStorage.removeItem(FIREBASE_CONFIG_KEY); document.getElementById('firebaseConfigInput').value = ''; updateFirebaseConfigStatusUI(); showToast('Config gelöscht.'); }
 
