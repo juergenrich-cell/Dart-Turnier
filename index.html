@@ -2327,7 +2327,14 @@
         live.pendingPoints = pending;
         live.currentVisitText = scorerInputStr ? `${scorerInputStr} Punkte` : '';
       }
-      saveState(); renderCurrentRound(); renderAllBoardsView();
+      if (state.settings.syncOnlyOnCommit) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        const hint = document.getElementById('settingsSaveHint');
+        if (hint) hint.textContent = 'Lokal (wartet auf OK)';
+      } else {
+        saveState();
+      }
+      renderCurrentRound(); renderAllBoardsView();
     }
 
     function addScorerDart(n) {
