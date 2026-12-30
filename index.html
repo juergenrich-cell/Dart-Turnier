@@ -756,6 +756,7 @@
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn btn-primary btn-sm" id="liveSyncToggleBtn" onclick="toggleLiveSync()">☁️ Live-Sync starten</button>
               <button class="btn btn-secondary btn-sm" id="copyTournamentLinkBtn" style="display:none;" onclick="copyLiveSyncLink(null)">🔗 Turnier-Link kopieren</button>
+              <button class="btn btn-amber btn-sm" id="adminQrBtn" style="display:none;" onclick="openBoardQrModal(null)">👑 Turnierleitung-QR</button>
               <button class="btn btn-secondary btn-sm" id="viewerQrBtn" style="display:none;" onclick="openViewerQrModal()">👁️ Zuschauer-QR (Nur Lesen)</button>
             </div>
 
@@ -2661,7 +2662,7 @@
 
     function updateLiveSyncUI() {
       const pill = document.getElementById('liveSyncStatusPill'), btn = document.getElementById('liveSyncToggleBtn');
-      const copyBtn = document.getElementById('copyTournamentLinkBtn'), viewerBtn = document.getElementById('viewerQrBtn');
+      const copyBtn = document.getElementById('copyTournamentLinkBtn'), adminBtn = document.getElementById('adminQrBtn'), viewerBtn = document.getElementById('viewerQrBtn');
       const infoBox = document.getElementById('liveSyncInfoBox'), idDisp = document.getElementById('liveSyncIdDisplay');
       const headerBadge = document.getElementById('headerLiveBadge');
       if (!pill || !btn) return;
@@ -2670,6 +2671,7 @@
         pill.textContent = txt; pill.className = isReadOnlyMode ? 'status-pill readonly' : 'status-pill done';
         btn.textContent = 'Live-Sync trennen'; btn.className = 'btn btn-danger btn-sm';
         if (copyBtn) copyBtn.style.display = 'inline-flex';
+        if (adminBtn) adminBtn.style.display = 'inline-flex';
         if (viewerBtn) viewerBtn.style.display = 'inline-flex';
         if (infoBox) infoBox.style.display = 'block';
         if (idDisp) idDisp.textContent = liveSyncTournamentId;
@@ -2682,6 +2684,7 @@
         pill.textContent = 'Lokal (Offline)'; pill.className = 'status-pill free';
         btn.textContent = '☁️ Live-Sync starten'; btn.className = 'btn btn-primary btn-sm';
         if (copyBtn) copyBtn.style.display = 'none';
+        if (adminBtn) adminBtn.style.display = 'none';
         if (viewerBtn) viewerBtn.style.display = 'none';
         if (infoBox) infoBox.style.display = 'none';
         if (headerBadge) headerBadge.style.display = 'none';
