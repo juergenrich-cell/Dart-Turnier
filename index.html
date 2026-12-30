@@ -570,7 +570,7 @@
 
           <div class="form-row-3">
             <div>
-              <label class="field-label" for="settingLives">Leben pro Spieler</label>
+              <label class="field-label" for="settingLives">Leben pro Spieler / Team</label>
               <select id="settingLives" onchange="updateSettings()">
                 <option value="2">2 Leben</option>
                 <option value="3">3 Leben</option>
@@ -583,14 +583,27 @@
               <input type="number" id="settingBoards" min="1" max="32" value="8" onchange="updateSettings()" />
             </div>
             <div>
-              <label class="field-label" for="settingGroupSize">Spieler pro Board</label>
+              <label class="field-label" for="settingGroupSize">Spieler / Teams pro Board</label>
               <select id="settingGroupSize" onchange="updateSettings()">
-                <option value="2">1 vs 1 (2 Spieler)</option>
+                <option value="2">1 vs 1 (2 Spieler / Teams)</option>
                 <option value="3">3er-Gruppe</option>
                 <option value="4">4er-Gruppe</option>
                 <option value="5">5er-Gruppe</option>
                 <option value="6">6er-Gruppe</option>
               </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="settingTournamentMode">Turnier-Modus</label>
+              <select id="settingTournamentMode" onchange="updateSettings()">
+                <option value="single" selected>Einzel-Kratzer (Spieler)</option>
+                <option value="team">Team-Kratzer (2 vs. 2 Teams)</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn btn-secondary" type="button" id="pairTeamsBtn" style="width:100%;" onclick="pairPlayersIntoTeams()">🤝 Aus Spielern 2er-Teams losen</button>
             </div>
           </div>
 
@@ -1070,7 +1083,7 @@
     const HEADER_KEYWORDS = new Set(['name', 'spieler', 'vorname', 'nachname', 'teilnehmer', 'player', 'first name', 'last name', 'name (gesamt)', 'nr.', 'nr']);
 
     let state = {
-      settings: { maxLives: 4, boards: 8, groupSize: 2, startScore: 501, outMode: 'double', scratchesPerGroup: 2, avoidRematches: true, soundEnabled: true, nachwurfEnabled: true },
+      settings: { maxLives: 4, boards: 8, groupSize: 2, startScore: 501, outMode: 'double', scratchesPerGroup: 2, avoidRematches: true, soundEnabled: true, nachwurfEnabled: true, tournamentMode: 'single' },
       players: [], currentRound: 0, currentWave: 1, matches: [], history: [], lastRoundRematchCount: 0, roundStartedAt: null
     };
 
@@ -1126,7 +1139,8 @@
                 scratchesPerGroup: parsed.settings?.scratchesPerGroup ?? 2,
                 avoidRematches: parsed.settings?.avoidRematches ?? true,
                 soundEnabled: parsed.settings?.soundEnabled ?? true,
-                nachwurfEnabled: parsed.settings?.nachwurfEnabled ?? true
+                nachwurfEnabled: parsed.settings?.nachwurfEnabled ?? true,
+                tournamentMode: parsed.settings?.tournamentMode ?? 'single'
               },
               players: Array.isArray(parsed.players) ? parsed.players : [],
               currentRound: parsed.currentRound || 0,
@@ -1206,9 +1220,11 @@
       const elLives = document.getElementById('settingLives');
       const elBoards = document.getElementById('settingBoards');
       const elGroup = document.getElementById('settingGroupSize');
+      const elMode = document.getElementById('settingTournamentMode');
       if (elLives) elLives.value = state.settings.maxLives;
       if (elBoards) elBoards.value = state.settings.boards;
       if (elGroup) elGroup.value = state.settings.groupSize;
+      if (elMode) elMode.value = state.settings.tournamentMode || 'single';
       document.getElementById('settingStartScore').value = String(state.settings.startScore || 501);
       document.getElementById('settingOutMode').value = state.settings.outMode || 'double';
       document.getElementById('settingScratchesPerGroup').value = String(state.settings.scratchesPerGroup || 2);
@@ -1222,6 +1238,7 @@
       const lives = parseInt(document.getElementById('settingLives')?.value, 10) || 4;
       const boards = Math.max(1, Math.min(32, parseInt(document.getElementById('settingBoards')?.value, 10) || 8));
       const groupSize = parseInt(document.getElementById('settingGroupSize')?.value, 10) || 2;
+      const tournamentMode = document.getElementById('settingTournamentMode')?.value || 'single';
       const startScore = parseInt(document.getElementById('settingStartScore').value, 10) || 501;
       const outMode = document.getElementById('settingOutMode').value || 'double';
       const scratchesPerGroup = parseInt(document.getElementById('settingScratchesPerGroup').value, 10) || 2;
@@ -1229,6 +1246,7 @@
       state.settings.maxLives = lives;
       state.settings.boards = boards;
       state.settings.groupSize = groupSize;
+      state.settings.tournamentMode = tournamentMode;
       state.settings.startScore = startScore;
       state.settings.outMode = outMode;
       state.settings.scratchesPerGroup = scratchesPerGroup;
@@ -1448,6 +1466,42 @@
 
     function removePlayer(id) { if (isReadOnlyMode) return; state.players = state.players.filter(p => p.id !== id); saveState(); renderAll(); }
     function clearAllPlayers() { if (isReadOnlyMode) return; state.players = []; state.currentRound = 0; state.currentWave = 1; state.matches = []; state.history = []; saveState(); renderAll(); }
+
+    function pairPlayersIntoTeams() {
+      if (isReadOnlyMode) return;
+      if (state.players.length < 2) return showToast('Mindestens 2 Spieler benötigt, um Teams zu bilden!');
+      const shuffled = shuffle(state.players);
+      const teams = [];
+      for (let i = 0; i < shuffled.length; i += 2) {
+        if (i + 1 < shuffled.length) {
+          teams.push({
+            id: generateId(),
+            name: `${shuffled[i].name} & ${shuffled[i + 1].name}`,
+            scratches: 0,
+            eliminatedRound: null,
+            lastOpponents: []
+          });
+        } else {
+          teams.push({
+            id: generateId(),
+            name: `${shuffled[i].name} (Solo)`,
+            scratches: 0,
+            eliminatedRound: null,
+            lastOpponents: []
+          });
+        }
+      }
+      state.players = teams;
+      state.settings.tournamentMode = 'team';
+      state.currentRound = 0;
+      state.currentWave = 1;
+      state.matches = [];
+      state.history = [];
+      syncSettingsUI();
+      saveState();
+      renderAll();
+      showToast(`🤝 ${teams.length} Teams wurden zufällig ausgelost!`);
+    }
 
     function getActivePlayers() { return state.players.filter(p => p.scratches < state.settings.maxLives); }
     function getPlayerById(id) { return state.players.find(p => p.id === id); }
