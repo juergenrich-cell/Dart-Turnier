@@ -891,11 +891,16 @@
       <div class="panel">
         <div class="panel-header">
           <h2 class="panel-title">Spiel-Tabelle &amp; Runden-Historie</h2>
-          <div class="btn-row ro-hide">
-            <button class="btn btn-secondary btn-sm" onclick="exportMatchesCsv()">↓ Spiele (CSV)</button>
-            <button class="btn btn-primary btn-sm" onclick="exportMatchesExcel()">↓ Spiele (Excel)</button>
-            <button class="btn btn-secondary btn-sm" onclick="exportThrowLogCsv()">↓ Alle Würfe (CSV)</button>
-            <button class="btn btn-amber btn-sm" onclick="exportThrowLogExcel()">↓ Alle Würfe (Excel)</button>
+          <div class="btn-row">
+            <select id="historyRoundFilter" style="width:auto; padding:6px 12px; font-size:0.84rem;" onchange="renderHistory()">
+              <option value="all">Alle Runden</option>
+            </select>
+            <div class="btn-row ro-hide">
+              <button class="btn btn-secondary btn-sm" onclick="exportMatchesCsv()">↓ Spiele (CSV)</button>
+              <button class="btn btn-primary btn-sm" onclick="exportMatchesExcel()">↓ Spiele (Excel)</button>
+              <button class="btn btn-secondary btn-sm" onclick="exportThrowLogCsv()">↓ Alle Würfe (CSV)</button>
+              <button class="btn btn-amber btn-sm" onclick="exportThrowLogExcel()">↓ Alle Würfe (Excel)</button>
+            </div>
           </div>
         </div>
         <div id="historyContainer"></div>
@@ -1970,8 +1975,19 @@
     }
 
     function renderHistory() {
-      const el = document.getElementById('historyContainer'), rows = getAllMatchesTableRows();
-      if (!rows.length) { el.innerHTML = '<div class="empty-state"><h3>Noch keine Spiele vorhanden</h3><p>Sobald du eine Runde auslost, erscheinen alle Spiele hier.</p></div>'; return; }
+      const el = document.getElementById('historyContainer'), allRows = getAllMatchesTableRows();
+      const filterEl = document.getElementById('historyRoundFilter');
+      if (filterEl) {
+        const prevVal = filterEl.value || 'all';
+        const rounds = [...new Set(allRows.map(r => r.round))].sort((a, b) => b - a);
+        filterEl.innerHTML = `<option value="all">Alle Runden (${allRows.length} Spiele)</option>` +
+          rounds.map(rn => `<option value="${rn}">Runde ${rn}</option>`).join('');
+        filterEl.value = (prevVal !== 'all' && rounds.includes(Number(prevVal))) ? prevVal : 'all';
+      }
+      const selectedRound = filterEl ? filterEl.value : 'all';
+      const rows = selectedRound === 'all' ? allRows : allRows.filter(r => String(r.round) === selectedRound);
+      if (!allRows.length) { el.innerHTML = '<div class="empty-state"><h3>Noch keine Spiele vorhanden</h3><p>Sobald du eine Runde auslost, erscheinen alle Spiele hier.</p></div>'; return; }
+      if (!rows.length) { el.innerHTML = '<div class="empty-state"><h3>Keine Spiele in dieser Runde</h3></div>'; return; }
       el.innerHTML = `<div class="table-wrap"><table class="rank-table"><thead><tr><th>Runde</th><th>Durchgang</th><th>Board</th><th>Status</th><th>Spieler</th><th>Kratzer</th><th>Ergebnis</th><th>Würfe</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>R${r.round}</strong></td><td>D${r.wave}</td><td>Board ${r.board}</td><td><span class="status-pill ${r.status==='Fertig'?'done':'running'}">${escapeHtml(r.status)}</span></td><td>${escapeHtml(r.players)}</td><td>${r.scratches !== '–' ? `<span class="scratch-tag">✕ ${escapeHtml(r.scratches)}</span>` : '–'}</td><td style="font-size:0.84rem; color:var(--text-muted);">${escapeHtml(r.results)}</td><td>${r.throwCount}</td></tr>`).join('')}</tbody></table></div>`;
     }
 
