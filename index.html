@@ -906,6 +906,13 @@
         <div id="historyContainer"></div>
       </div>
     </section>
+    <section class="kpi-grid">
+      <div class="kpi-card"><span class="kpi-label" id="kpiTotalLabel">Spieler gesamt</span><span class="kpi-value blue" id="kpiTotal">0</span></div>
+      <div class="kpi-card"><span class="kpi-label" id="kpiActiveLabel">Noch aktiv</span><span class="kpi-value green" id="kpiActive">0</span></div>
+      <div class="kpi-card"><span class="kpi-label" id="kpiEliminatedLabel">Ausgeschieden</span><span class="kpi-value red" id="kpiEliminated">0</span></div>
+      <div class="kpi-card"><span class="kpi-label" id="kpiRoundLabel">Aktuelle Runde</span><span class="kpi-value amber" id="kpiRound">0</span></div>
+    </section>
+
   </main>
 
   <div id="boardScorerOverlay" class="scorer-overlay" role="dialog" aria-modal="true">
@@ -1698,11 +1705,50 @@
     }
 
     function renderKPIs() {
-      const total = state.players.length, active = getActivePlayers().length;
-      document.getElementById('kpiTotal').textContent = total;
-      document.getElementById('kpiActive').textContent = active;
-      document.getElementById('kpiEliminated').textContent = total - active;
-      document.getElementById('kpiRound').textContent = state.currentRound;
+      const historyViewActive = document.getElementById('view-history')?.classList.contains('active');
+      const filterEl = document.getElementById('historyRoundFilter');
+      const selectedRound = filterEl ? filterEl.value : 'all';
+
+      const lblTotal = document.getElementById('kpiTotalLabel');
+      const lblActive = document.getElementById('kpiActiveLabel');
+      const lblElim = document.getElementById('kpiEliminatedLabel');
+      const lblRound = document.getElementById('kpiRoundLabel');
+
+      const total = state.players.length;
+      if (historyViewActive && selectedRound !== 'all') {
+        const roundNum = Number(selectedRound);
+        const rows = getAllMatchesTableRows().filter(r => r.round === roundNum);
+        const playersSet = new Set();
+        const scratchedSet = new Set();
+        rows.forEach(r => {
+          if (r.players && r.players !== '–') {
+            r.players.split(',').map(s => s.trim()).filter(Boolean).forEach(n => playersSet.add(n));
+          }
+          if (r.scratches && r.scratches !== '–') {
+            r.scratches.split(',').map(s => s.trim()).filter(Boolean).forEach(n => scratchedSet.add(n));
+          }
+        });
+        const rTotal = playersSet.size;
+        const rScratched = scratchedSet.size;
+        if (lblTotal) lblTotal.textContent = `Spieler in R${roundNum}`;
+        if (lblActive) lblActive.textContent = 'Ohne Kratzer';
+        if (lblElim) lblElim.textContent = `Kratzer in R${roundNum}`;
+        if (lblRound) lblRound.textContent = 'Gefilterte Runde';
+        document.getElementById('kpiTotal').textContent = rTotal;
+        document.getElementById('kpiActive').textContent = Math.max(0, rTotal - rScratched);
+        document.getElementById('kpiEliminated').textContent = rScratched;
+        document.getElementById('kpiRound').textContent = roundNum;
+      } else {
+        const active = getActivePlayers().length;
+        if (lblTotal) lblTotal.textContent = 'Spieler gesamt';
+        if (lblActive) lblActive.textContent = 'Noch aktiv';
+        if (lblElim) lblElim.textContent = 'Ausgeschieden';
+        if (lblRound) lblRound.textContent = 'Aktuelle Runde';
+        document.getElementById('kpiTotal').textContent = total;
+        document.getElementById('kpiActive').textContent = active;
+        document.getElementById('kpiEliminated').textContent = total - active;
+        document.getElementById('kpiRound').textContent = state.currentRound;
+      }
       document.getElementById('playerCountLabel').textContent = `${total} / ${MAX_PLAYERS}`;
     }
 
@@ -1984,6 +2030,7 @@
           rounds.map(rn => `<option value="${rn}">Runde ${rn}</option>`).join('');
         filterEl.value = (prevVal !== 'all' && rounds.includes(Number(prevVal))) ? prevVal : 'all';
       }
+      renderKPIs();
       const selectedRound = filterEl ? filterEl.value : 'all';
       const rows = selectedRound === 'all' ? allRows : allRows.filter(r => String(r.round) === selectedRound);
       if (!allRows.length) { el.innerHTML = '<div class="empty-state"><h3>Noch keine Spiele vorhanden</h3><p>Sobald du eine Runde auslost, erscheinen alle Spiele hier.</p></div>'; return; }
