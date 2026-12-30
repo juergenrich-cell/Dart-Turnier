@@ -1081,6 +1081,17 @@
 
   <div id="qrModal" class="modal-overlay" onclick="if(event.target===this) closeModal('qrModal')">
     <div class="modal-box" style="max-width:380px;">
+      <h2 id="qrModalTitle">QR-Code</h2>
+      <p id="qrModalSub" style="margin-bottom:14px;">Scanne den Code mit dem Tablet oder Smartphone.</p>
+      <div id="qrCodeContainer" style="display:flex; justify-content:center; padding:12px; background:#ffffff; border-radius:12px; margin-bottom:12px;"></div>
+      <div id="qrLinkText" style="font-size:0.74rem; color:var(--text-muted); word-break:break-all; margin-bottom:14px;"></div>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn btn-primary btn-sm" type="button" onclick="copyCurrentQrLink()">🔗 Link kopieren</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="closeModal('qrModal')">Schließen</button>
+      </div>
+    </div>
+  </div>
+
   <div id="boardLockWaitScreen">
     <div class="panel" style="max-width:440px; width:100%; margin:0;">
       <div style="font-size:2.8rem; margin-bottom:8px;">🎯</div>
@@ -1101,6 +1112,43 @@
     const HEADER_KEYWORDS = new Set(['name', 'spieler', 'vorname', 'nachname', 'teilnehmer', 'player', 'first name', 'last name', 'name (gesamt)', 'nr.', 'nr']);
 
     let state = {
+      settings: {
+        maxLives: 4,
+        boards: 8,
+        groupSize: 2,
+        startScore: 501,
+        outMode: 'double',
+        scratchesPerGroup: 2,
+        avoidRematches: true,
+        soundEnabled: true,
+        nachwurfEnabled: true,
+        tournamentMode: 'single'
+      },
+      players: [],
+      currentRound: 0,
+      currentWave: 1,
+      matches: [],
+      history: [],
+      lastRoundRematchCount: 0,
+      roundStartedAt: null
+    };
+
+    let boardFilter = 'all';
+    let rankFilter = 'all';
+    let participantListCollapsed = false;
+    let isReadOnlyMode = false;
+    let pendingImport = { sourceLabel: '', rows: [] };
+    let lastFlashedBoardIds = new Set();
+    let expandedEditBoards = new Set();
+    let audioCtx = null;
+
+    function toggleBoardEditMode(matchId) {
+      if (expandedEditBoards.has(matchId)) expandedEditBoards.delete(matchId);
+      else expandedEditBoards.add(matchId);
+      renderCurrentRound();
+    }
+
+    function applyTheme(theme) {
     function closeBoardScorer() {
       if (liveSyncTargetBoard && !isReadOnlyMode) {
         activeScorerMatchId = null;
@@ -1115,12 +1163,6 @@
         return;
       }
       document.getElementById('boardScorerOverlay').classList.remove('open'); activeScorerMatchId = null; saveState(); renderAll();
-    }
-
-    function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      const btn = document.getElementById('themeToggleBtn');
-      if (btn) btn.textContent = theme === 'light' ? '🌙' : '☀️';
     }
     function toggleTheme() {
       const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
