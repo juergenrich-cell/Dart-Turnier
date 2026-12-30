@@ -1149,21 +1149,11 @@
     }
 
     function applyTheme(theme) {
-    function closeBoardScorer() {
-      if (liveSyncTargetBoard && !isReadOnlyMode) {
-        activeScorerMatchId = null;
-        document.getElementById('boardScorerOverlay').classList.remove('open');
-        const waitEl = document.getElementById('boardLockWaitScreen');
-        if (waitEl) {
-          document.getElementById('boardLockWaitTitle').textContent = `Board ${liveSyncTargetBoard} – Fertig`;
-          document.getElementById('boardLockWaitText').textContent = 'Ergebnis gespeichert! Warte auf das nächste Spiel an diesem Board…';
-          waitEl.classList.add('active');
-        }
-        saveState();
-        return;
-      }
-      document.getElementById('boardScorerOverlay').classList.remove('open'); activeScorerMatchId = null; saveState(); renderAll();
+      document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = theme === 'light' ? '🌙' : '☀️';
     }
+
     function toggleTheme() {
       const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
       applyTheme(next);
@@ -2252,24 +2242,49 @@
     }
 
     function openBoardScorer(matchId) {
-      if (isReadOnlyMode) return showToast('Zuschauer-Modus (Nur Lesen)');
-      const m = state.matches.find(x => x.id === matchId); if (!m) return;
-      activeScorerMatchId = matchId; scorerInputStr = ''; scorerDartBuffer = []; setScorerMult(1);
-      const grid = document.getElementById('scorerDartNumsGrid');
-      if (!grid.children.length) {
-        let h = '';
-        for (let i = 1; i <= 20; i++) h += `<button class="scorer-key quick" onclick="addScorerDart(${i})">${i}</button>`;
-        h += `<button class="scorer-key quick" style="color:var(--red);" onclick="addScorerDart(25)">25</button><button class="scorer-key quick" style="color:var(--red);" onclick="addScorerDart(50)">Bull</button><button class="scorer-key quick" style="grid-column:span 3;" onclick="addScorerDart(0)">Miss (0)</button>`;
-        grid.innerHTML = h;
-      }
+      const m = state.matches.find(x => x.id === matchId);
+      if (!m) return;
+      activeScorerMatchId = matchId;
       const live = getMatchLiveData(m);
-      document.getElementById('scorerStartScore').value = String(live.startScore);
-      document.getElementById('scorerOutMode').value = live.outMode;
+      scorerInputStr = '';
+      scorerDartBuffer = [];
+      setScorerMult(1);
+      const ssEl = document.getElementById('scorerStartScore');
+      const omEl = document.getElementById('scorerOutMode');
+      if (ssEl) ssEl.value = String(live.startScore || state.settings.startScore || 501);
+      if (omEl) omEl.value = live.outMode || state.settings.outMode || 'double';
+      const dartGrid = document.getElementById('scorerDartNumsGrid');
+      if (dartGrid && !dartGrid.children.length) {
+        const nums = [];
+        for (let i = 1; i <= 20; i++) nums.push(i);
+        nums.push(25, 50, 0);
+        dartGrid.innerHTML = nums.map(n => {
+          const label = n === 50 ? 'Bull' : (n === 0 ? 'Miss' : String(n));
+          return `<button type="button" class="scorer-key quick" onclick="addScorerDart(${n})">${label}</button>`;
+        }).join('');
+      }
       document.getElementById('boardScorerOverlay').classList.add('open');
       setScorerMode(scorerMode);
     }
 
-    function closeBoardScorer() { document.getElementById('boardScorerOverlay').classList.remove('open'); activeScorerMatchId = null; saveState(); renderAll(); }
+    function closeBoardScorer() {
+      if (liveSyncTargetBoard && !isReadOnlyMode) {
+        activeScorerMatchId = null;
+        document.getElementById('boardScorerOverlay').classList.remove('open');
+        const waitEl = document.getElementById('boardLockWaitScreen');
+        if (waitEl) {
+          document.getElementById('boardLockWaitTitle').textContent = `Board ${liveSyncTargetBoard} – Fertig`;
+          document.getElementById('boardLockWaitText').textContent = 'Ergebnis gespeichert! Warte auf das nächste Spiel an diesem Board…';
+          waitEl.classList.add('active');
+        }
+        saveState();
+        return;
+      }
+      document.getElementById('boardScorerOverlay').classList.remove('open');
+      activeScorerMatchId = null;
+      saveState();
+      renderAll();
+    }
 
     function setScorerMode(mode) {
       scorerMode = mode === 'dart' ? 'dart' : 'visit';
