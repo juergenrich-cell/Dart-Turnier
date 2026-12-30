@@ -879,7 +879,7 @@
         <div class="table-wrap">
           <table class="rank-table">
             <thead>
-              <tr><th>Platz</th><th>Spieler</th><th>Status</th><th>Leben</th><th>Kratzer</th></tr>
+              <tr><th>Platz</th><th>Spieler</th><th>Aktuelles Spiel</th><th>Status</th><th>Leben</th><th>Kratzer</th></tr>
             </thead>
             <tbody id="rankingTableBody"></tbody>
           </table>
@@ -1912,8 +1912,19 @@
       });
       tbody.innerHTML = filtered.length ? filtered.map(p => {
         const elim = p.scratches >= state.settings.maxLives;
-        return `<tr class="${elim?'row-eliminated':''}"><td><strong>#${sorted.indexOf(p)+1}</strong></td><td><strong>${escapeHtml(p.name)}</strong></td><td><span class="status-pill ${elim?'waiting':'done'}">${elim?'Ausgeschieden':'Aktiv'}</span></td><td>${renderLivesVisual(p.scratches)}</td><td>${p.scratches}</td></tr>`;
-      }).join('') : '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:24px;">Keine Spieler gefunden.</td></tr>';
+        let matchBadge = '<span style="color:var(--text-muted); font-size:0.84rem;">–</span>';
+        if (state.currentRound > 0 && state.matches.length) {
+          const m = state.matches.find(x => x.playerIds.includes(p.id));
+          if (m) {
+            const w = m.wave || 1;
+            const done = isMatchDone(m);
+            const pillClass = done ? 'done' : (w === state.currentWave ? 'running' : 'waiting');
+            const label = `D${w} • Board ${m.board}` + (done ? ' ✓' : '');
+            matchBadge = `<span class="status-pill ${pillClass}" style="cursor:pointer;" onclick="setCurrentWave(${w}); switchTab('round');" title="Zu Durchgang ${w}, Board ${m.board} springen">${label}</span>`;
+          }
+        }
+        return `<tr class="${elim?'row-eliminated':''}"><td><strong>#${sorted.indexOf(p)+1}</strong></td><td><strong>${escapeHtml(p.name)}</strong></td><td>${matchBadge}</td><td><span class="status-pill ${elim?'waiting':'done'}">${elim?'Ausgeschieden':'Aktiv'}</span></td><td>${renderLivesVisual(p.scratches)}</td><td>${p.scratches}</td></tr>`;
+      }).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Keine Spieler gefunden.</td></tr>';
     }
 
     function renderHistory() {
