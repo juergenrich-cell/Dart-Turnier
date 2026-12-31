@@ -417,6 +417,12 @@
     .award-winner { font-size: 0.98rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .award-value { font-size: 0.8rem; font-weight: 700; color: var(--green); }
 
+    .hit-chips-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .hit-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--bg-base); border: 1px solid var(--border); font-size: 0.84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hit-chip.triple { border-color: rgba(242, 139, 130, 0.55); background: var(--red-glow); color: var(--red); }
+    .hit-chip.double { border-color: rgba(253, 214, 99, 0.55); background: var(--amber-glow); color: var(--amber); }
+    .hit-chip.bull { border-color: rgba(129, 201, 149, 0.55); background: var(--green-glow); color: var(--green); }
+
     .scratch-tag { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--red-glow); color: var(--red); }
     .empty-state { text-align: center; padding: 36px 20px; color: var(--text-muted); }
     .empty-state h3 { color: var(--text-main); margin-bottom: 6px; }
@@ -530,7 +536,7 @@
             <circle cx="32" cy="13.5" r="6.2" fill="#d32f2f"/>
             <circle cx="24" cy="23.5" r="5.8" fill="#e53935"/>
             <circle cx="40" cy="23.5" r="5.8" fill="#e53935"/>
-            <circle cx="32" cy="21" r="6.4" fill="#ef5350"/>
+            <circle cx="32" cy="21" r="6.4" fill="#ef5050"/>
             <circle cx="30" cy="12" r="1" fill="#fff" opacity="0.9"/>
             <circle cx="33.5" cy="11.5" r="0.9" fill="#ffe082" opacity="0.9"/>
             <circle cx="32" cy="15" r="1.1" fill="#fff" opacity="0.85"/>
@@ -549,7 +555,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v3.1</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v3.4</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -946,6 +952,25 @@
         </div>
         <div id="historyContainer"></div>
       </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📊 JSON-Archiv / Turnier-Auswertung (Viewer)</h2>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Lade eine exportierte <code>.json</code>-Datei, um vergangene Turniere in Ruhe auszuwerten – dein aktives Turnier bleibt dabei unberührt.</p>
+          </div>
+          <div class="btn-row">
+            <input type="file" id="jsonViewerFileInput" accept=".json,application/json" style="display:none;" onchange="handleJsonViewerFileSelect(event)" />
+            <button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('jsonViewerFileInput').click()">📂 JSON-Datei laden</button>
+            <button class="btn btn-secondary btn-sm" type="button" id="jsonViewerClearBtn" style="display:none;" onclick="clearJsonViewer()">✕ Schließen</button>
+          </div>
+        </div>
+        <div id="jsonViewerContent">
+          <div class="empty-state" style="padding:24px 16px;">
+            <p>Noch keine JSON-Datei geladen. Klicke oben auf <strong>„📂 JSON-Datei laden“</strong> oder nutze eine zuvor über <em>„Export (JSON)“</em> gespeicherte Turnierdatei.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -1125,7 +1150,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v3.2';
+    const APP_VERSION = 'v3.4';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2252,6 +2277,231 @@
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csv = [['Nr.','Zeit','Spieler','Punkte','Darts','Rest','Status'].map(esc).join(';'), ...log.map(r => [r.nr,r.time,r.playerName,r.points,r.darts||'–',r.remainingAfter,r.note||'–'].map(esc).join(';'))].join('\r\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })); a.download = `dart_board_${m.board}_wuerfe.csv`; a.click();
+    }
+
+    /* ========== JSON-Turnier-Viewer / Auswertung ========== */
+    let loadedJsonArchive = null;
+    let jsonViewerSelectedPlayer = 'all';
+
+    function handleJsonViewerFileSelect(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ''));
+          if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.players) && !Array.isArray(parsed.history) && !Array.isArray(parsed.matches))) {
+            showToast('Ungültige Turnier-JSON-Datei.');
+            return;
+          }
+          loadedJsonArchive = { fileName: file.name, data: parsed };
+          jsonViewerSelectedPlayer = 'all';
+          renderJsonViewer();
+          showToast(`📊 ${file.name} geladen!`);
+        } catch (err) {
+          showToast('Fehler beim Lesen der JSON-Datei.');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+      ev.target.value = '';
+    }
+
+    function clearJsonViewer() {
+      loadedJsonArchive = null;
+      jsonViewerSelectedPlayer = 'all';
+      const clearBtn = document.getElementById('jsonViewerClearBtn');
+      const content = document.getElementById('jsonViewerContent');
+      if (clearBtn) clearBtn.style.display = 'none';
+      if (content) {
+        content.innerHTML = `<div class="empty-state" style="padding:24px 16px;"><p>Noch keine JSON-Datei geladen. Klicke oben auf <strong>„📂 JSON-Datei laden“</strong> oder nutze eine zuvor über <em>„Export (JSON)“</em> gespeicherte Turnierdatei.</p></div>`;
+      }
+    }
+
+    function setJsonViewerPlayerFilter(val) {
+      jsonViewerSelectedPlayer = val || 'all';
+      renderJsonViewer();
+    }
+
+    function renderJsonViewer() {
+      const content = document.getElementById('jsonViewerContent');
+      const clearBtn = document.getElementById('jsonViewerClearBtn');
+      if (!content || !loadedJsonArchive) return;
+      if (clearBtn) clearBtn.style.display = 'inline-flex';
+
+      const d = loadedJsonArchive.data;
+      const maxLives = d.settings?.maxLives ?? 4;
+      const players = Array.isArray(d.players) ? d.players : [];
+      const playerMap = new Map(players.map(p => [p.id, p.name || '?']));
+
+      // Alle Spiele und Würfe aus der JSON sammeln
+      const allMatches = [];
+      const allThrows = [];
+      if (Array.isArray(d.matches)) {
+        d.matches.forEach(m => {
+          const live = m.liveScoring || null;
+          const tLog = live && Array.isArray(live.throwLog) ? live.throwLog : [];
+          tLog.forEach(t => allThrows.push({ ...t, round: d.currentRound || 1, board: m.board }));
+          allMatches.push({
+            round: d.currentRound || 1,
+            wave: m.wave || 1,
+            board: m.board,
+            players: (m.playerIds || []).map(id => playerMap.get(id) || '?').join(', '),
+            scratches: (m.scratchedIds || []).map(id => playerMap.get(id) || '?').join(', ') || '–',
+            throwCount: tLog.length
+          });
+        });
+      }
+      if (Array.isArray(d.history)) {
+        d.history.forEach(h => {
+          (h.matches || []).forEach(m => {
+            const tLog = Array.isArray(m.throwLog) ? m.throwLog : [];
+            tLog.forEach(t => allThrows.push({ ...t, round: h.round, board: m.board }));
+            allMatches.push({
+              round: h.round,
+              wave: m.wave || 1,
+              board: m.board,
+              players: Array.isArray(m.playerNames) ? m.playerNames.join(', ') : '–',
+              scratches: Array.isArray(m.scratchedNames) && m.scratchedNames.length ? m.scratchedNames.join(', ') : '–',
+              throwCount: tLog.length
+            });
+          });
+        });
+      }
+      allMatches.sort((a, b) => (b.round - a.round) || (a.wave - b.wave) || (a.board - b.board));
+
+      // Spieler-Statistiken aus den Würfen berechnen
+      const statsMap = new Map();
+      const getSt = (name) => {
+        if (!statsMap.has(name)) statsMap.set(name, { name, count180: 0, highestVisit: 0, highestCheckout: 0, scored: 0, darts: 0 });
+        return statsMap.get(name);
+      };
+      allThrows.forEach(t => {
+        const st = getSt(t.playerName || 'Unbekannt');
+        const pts = t.bust ? 0 : (Number(t.points) || 0);
+        st.scored += pts; st.darts += 3;
+        if (!t.bust && pts > st.highestVisit) st.highestVisit = pts;
+        if (!t.bust && pts === 180) st.count180 += 1;
+        if (!t.bust && t.remainingAfter === 0 && pts > st.highestCheckout) st.highestCheckout = pts;
+      });
+      const statsArr = [...statsMap.values()];
+      const best180 = [...statsArr].sort((a, b) => (b.count180 - a.count180) || (b.highestVisit - a.highestVisit))[0];
+      const bestCo = [...statsArr].filter(s => s.highestCheckout > 0).sort((a, b) => b.highestCheckout - a.highestCheckout)[0];
+      const bestAvg = [...statsArr].filter(s => s.darts > 0).map(s => ({ ...s, avg: (s.scored / s.darts) * 3 })).sort((a, b) => b.avg - a.avg)[0];
+
+      // Einzeldart-Treffer (Triples, Doubles, Bull) zählen
+      const hitFilterThrows = jsonViewerSelectedPlayer === 'all'
+        ? allThrows
+        : allThrows.filter(t => (t.playerName || '') === jsonViewerSelectedPlayer);
+      const tripleCounts = {};
+      const doubleCounts = {};
+      let bullCount = 0;
+      let outer25Count = 0;
+      let totalSingleDartsParsed = 0;
+
+      hitFilterThrows.forEach(t => {
+        const raw = String(t.darts || '').trim();
+        if (!raw || raw === '–') return;
+        raw.split(/[·,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean).forEach(token => {
+          totalSingleDartsParsed += 1;
+          if (token === 'BULL' || token === '50' || token === 'DBULL') { bullCount += 1; return; }
+          if (token === '25' || token === 'SBULL') { outer25Count += 1; return; }
+          const mt = token.match(/^T(\d{1,2})$/);
+          if (mt) { const num = Number(mt[1]); if (num >= 1 && num <= 20) tripleCounts[num] = (tripleCounts[num] || 0) + 1; return; }
+          const md = token.match(/^D(\d{1,2})$/);
+          if (md) { const num = Number(md[1]); if (num >= 1 && num <= 20) doubleCounts[num] = (doubleCounts[num] || 0) + 1; }
+        });
+      });
+
+      const tripleEntries = Object.entries(tripleCounts).sort((a, b) => (Number(b[0]) - Number(a[0])));
+      const doubleEntries = Object.entries(doubleCounts).sort((a, b) => (Number(b[0]) - Number(a[0])));
+      const totalTriples = tripleEntries.reduce((s, [, c]) => s + c, 0);
+      const totalDoubles = doubleEntries.reduce((s, [, c]) => s + c, 0);
+      const uniquePlayerNames = [...new Set([...players.map(p => p.name), ...allThrows.map(t => t.playerName)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+
+      const sortedPlayers = [...players].sort((a, b) => {
+        const diff = (maxLives - (b.scratches || 0)) - (maxLives - (a.scratches || 0));
+        if (diff !== 0) return diff;
+        return (b.eliminatedRound || 9999) - (a.eliminatedRound || 9999) || (a.name || '').localeCompare(b.name || '', 'de');
+      });
+
+      const roundsPlayed = d.currentRound || (allMatches.length ? Math.max(...allMatches.map(m => m.round)) : 0);
+
+      content.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; padding:10px 14px; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <div><strong>Datei:</strong> ${escapeHtml(loadedJsonArchive.fileName)}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.84rem; color:var(--text-muted);">
+            <span class="status-pill free">Runden: ${roundsPlayed}</span>
+            <span class="status-pill free">Spieler: ${players.length}</span>
+            <span class="status-pill free">Spiele: ${allMatches.length}</span>
+            <span class="status-pill done">Würfe: ${allThrows.length}</span>
+          </div>
+        </div>
+
+        <div class="awards-grid" style="margin-bottom:16px;">
+          <div class="award-card gold"><div class="award-icon">🔥</div><div><div class="award-label">Höchster Wurf / 180er</div><div class="award-winner">${escapeHtml(best180 && best180.highestVisit > 0 ? best180.name : '–')}</div><div class="award-value">${best180 && best180.count180 > 0 ? `${best180.count180}× 180` : (best180 && best180.highestVisit > 0 ? `${best180.highestVisit} Pkt.` : '–')}</div></div></div>
+          <div class="award-card green"><div class="award-icon">🎯</div><div><div class="award-label">Höchstes Checkout</div><div class="award-winner">${escapeHtml(bestCo ? bestCo.name : '–')}</div><div class="award-value">${bestCo ? `${bestCo.highestCheckout} Finish` : '–'}</div></div></div>
+          <div class="award-card blue"><div class="award-icon">📊</div><div><div class="award-label">Bester Average</div><div class="award-winner">${escapeHtml(bestAvg ? bestAvg.name : '–')}</div><div class="award-value">${bestAvg ? `Avg ${bestAvg.avg.toFixed(1)}` : '–'}</div></div></div>
+        </div>
+
+        <div style="background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:16px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+            <div>
+              <h3 style="font-size:0.95rem;">🎯 Treffer-Auswertung (Triples, Doubles &amp; Bull)</h3>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Basis: ${totalSingleDartsParsed} erfasste Einzeldarts (aus Einzeldart-Modus / Scolia)</span>
+            </div>
+            <select style="width:auto; min-width:190px; padding:6px 10px; font-size:0.84rem;" onchange="setJsonViewerPlayerFilter(this.value)">
+              <option value="all"${jsonViewerSelectedPlayer === 'all' ? ' selected' : ''}>Alle Spieler</option>
+              ${uniquePlayerNames.map(n => `<option value="${escapeHtml(n)}"${jsonViewerSelectedPlayer === n ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+            </select>
+          </div>
+          ${totalSingleDartsParsed === 0 ? `<div style="font-size:0.84rem; color:var(--text-muted);">In dieser Datei wurden keine Einzeldarts (z. B. T20, T19, D16) aufgezeichnet – sie entstehen im <em>Einzeldart-Modus</em> oder per <em>Scolia</em>.</div>` : `
+            <div style="margin-bottom:10px;">
+              <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Triples gesamt: ${totalTriples}×</div>
+              <div class="hit-chips-grid">
+                ${tripleEntries.length ? tripleEntries.map(([num, cnt]) => `<span class="hit-chip triple">T${num}: <strong>${cnt}×</strong></span>`).join('') : '<span style="font-size:0.82rem; color:var(--text-muted);">Keine Triples erfasst</span>'}
+              </div>
+            </div>
+            <div style="margin-bottom:10px;">
+              <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Doubles gesamt: ${totalDoubles}×</div>
+              <div class="hit-chips-grid">
+                ${doubleEntries.length ? doubleEntries.map(([num, cnt]) => `<span class="hit-chip double">D${num}: <strong>${cnt}×</strong></span>`).join('') : '<span style="font-size:0.82rem; color:var(--text-muted);">Keine Doubles erfasst</span>'}
+              </div>
+            </div>
+            <div>
+              <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Bullseye &amp; Outer Bull</div>
+              <div class="hit-chips-grid">
+                <span class="hit-chip bull">Bull (50): <strong>${bullCount}×</strong></span>
+                <span class="hit-chip bull">Outer (25): <strong>${outer25Count}×</strong></span>
+              </div>
+            </div>
+          `}
+        </div>
+
+        <h3 style="font-size:0.95rem; margin-bottom:8px;">Rangliste &amp; Spieler-Stats (${sortedPlayers.length})</h3>
+        <div class="table-wrap" style="max-height:260px; overflow-y:auto; margin-bottom:16px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <table class="rank-table">
+            <thead><tr><th>Platz</th><th>Spieler</th><th>Status</th><th>Kratzer</th><th>Avg</th><th>Max Wurf</th><th>180er</th><th>High CO</th></tr></thead>
+            <tbody>
+              ${sortedPlayers.map((p, i) => {
+                const elim = (p.scratches || 0) >= maxLives;
+                const st = statsMap.get(p.name) || { scored: 0, darts: 0, highestVisit: 0, count180: 0, highestCheckout: 0 };
+                const avg = st.darts > 0 ? ((st.scored / st.darts) * 3).toFixed(1) : '–';
+                return `<tr><td><strong>#${i + 1}</strong></td><td><strong>${escapeHtml(p.name)}</strong></td><td><span class="status-pill ${elim ? 'waiting' : 'done'}">${elim ? 'Ausgeschieden' : 'Aktiv'}</span></td><td>${p.scratches || 0} / ${maxLives}</td><td>${avg}</td><td>${st.highestVisit || '–'}</td><td>${st.count180 || '–'}</td><td>${st.highestCheckout || '–'}</td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size:0.95rem; margin-bottom:8px;">Alle Spiele aus dem Archiv (${allMatches.length})</h3>
+        <div class="table-wrap" style="max-height:260px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <table class="rank-table">
+            <thead><tr><th>Runde</th><th>Durchgang</th><th>Board</th><th>Spieler</th><th>Kratzer</th><th>Würfe</th></tr></thead>
+            <tbody>
+              ${allMatches.length ? allMatches.map(m => `<tr><td><strong>R${m.round}</strong></td><td>D${m.wave}</td><td>Board ${m.board}</td><td>${escapeHtml(m.players)}</td><td>${m.scratches !== '–' ? `<span class="scratch-tag">✕ ${escapeHtml(m.scratches)}</span>` : '–'}</td><td>${m.throwCount}</td></tr>`).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Keine Spiele enthalten.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     const IMPOSSIBLE = new Set([163,166,169,172,173,175,176,178,179]);
