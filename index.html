@@ -664,7 +664,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v3.4</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.0</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1259,7 +1259,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v3.4';
+    const APP_VERSION = 'v4.0';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -1747,6 +1747,37 @@
       return groups;
     }
 
+    function countRematchesInGroups(groups) {
+      let rematches = 0;
+      for (const grp of groups) {
+        for (let i = 0; i < grp.length; i++) {
+          const pA = grp[i];
+          const prev = new Set(Array.isArray(pA.lastOpponents) ? pA.lastOpponents : []);
+          for (let j = i + 1; j < grp.length; j++) {
+            if (prev.has(grp[j].id)) rematches++;
+          }
+        }
+      }
+      return rematches;
+    }
+
+    function buildGroupsAvoidingRematches(activePlayers, groupSize) {
+      let bestGroups = buildBalancedGroups(shuffle(activePlayers), groupSize);
+      let bestScore = countRematchesInGroups(bestGroups);
+      if (bestScore === 0) return { groups: bestGroups, rematchCount: 0 };
+
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const candidate = buildBalancedGroups(shuffle(activePlayers), groupSize);
+        const score = countRematchesInGroups(candidate);
+        if (score < bestScore) {
+          bestGroups = candidate;
+          bestScore = score;
+          if (bestScore === 0) break;
+        }
+      }
+      return { groups: bestGroups, rematchCount: bestScore };
+    }
+
     function drawNewRound(force = false) {
       if (isReadOnlyMode) return;
       const active = getActivePlayers();
@@ -1789,14 +1820,26 @@
       }
       state.currentRound += 1; state.currentWave = 1;
       state.roundStartedAt = Date.now();
-      const groups = buildBalancedGroups(shuffle(active), state.settings.groupSize);
+      let groups;
+      let rematchCount = 0;
+      if (state.settings.avoidRematches) {
+        const res = buildGroupsAvoidingRematches(active, state.settings.groupSize);
+        groups = res.groups;
+        rematchCount = res.rematchCount;
+      } else {
+        groups = buildBalancedGroups(shuffle(active), state.settings.groupSize);
+      }
+      state.lastRoundRematchCount = rematchCount;
       const maxBoards = state.settings.boards;
       state.matches = groups.map((grp, i) => {
         const ids = grp.map(p => p.id);
         grp.forEach(p => { p.lastOpponents = ids.filter(id => id !== p.id); });
         return { id: 'm_' + (i + 1) + '_' + Date.now(), wave: Math.floor(i / maxBoards) + 1, board: (i % maxBoards) + 1, playerIds: ids, scratchedIds: [], absentIds: [], manualDone: false };
       });
-      saveState(); switchTab('round'); showToast(`Runde ${state.currentRound} ausgelost (${getTotalWaves()} Durchgänge)`);
+      const rematchHint = state.settings.avoidRematches
+        ? (rematchCount === 0 ? ' • 0 Rematches' : ` • ${rematchCount} Rematch${rematchCount > 1 ? 'es' : ''}`)
+        : '';
+      saveState(); switchTab('round'); showToast(`Runde ${state.currentRound} ausgelost (${getTotalWaves()} Durchgänge)${rematchHint}`);
     }
 
     function toggleAbsent(matchId, playerId) {
