@@ -415,8 +415,8 @@
       cursor: pointer;
     }
     .wave-tab-btn.active { background: var(--green); color: var(--green-text-on); border-color: var(--green); }
-    .wave-tab-btn.done { border-color: var(--green); color: var(--green); }
-
+    .wave-tab-btn.done:not(.active) { border-color: var(--green); color: var(--green); }
+    .wave-tab-btn.active.done { background: var(--green); color: var(--green-text-on); border-color: var(--green); }
     /* Boards-Grid & Board-Karten */
     .boards-grid, .tv-boards-grid {
       display: grid;
