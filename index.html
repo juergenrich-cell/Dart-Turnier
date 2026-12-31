@@ -2763,6 +2763,11 @@
       showToast('Daten-Zähler zurückgesetzt');
     }
 
+    function isBoardOnline(boardNum) {
+      const ts = Number(boardPresenceMap?.[String(boardNum)] || 0);
+      return ts > 0 && (Date.now() - ts) < 30000;
+    }
+
     function renderBoardOnlineBadge(boardNum) {
       if (!liveSyncActive || !isBoardOnline(boardNum)) return '';
       return `<span class="status-pill done" style="font-size:0.68rem; padding:3px 8px;" title="Smartphone/Tablet ist mit diesem Board verbunden">📱 Online</span>`;
