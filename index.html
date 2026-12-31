@@ -556,7 +556,34 @@
     .scorer-scolia-bar input { width: auto; flex: 1 1 160px; padding: 7px 11px; font-size: 0.84rem; }
     .scorer-players-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     .scorer-player-card { background: var(--bg-surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 14px 12px; text-align: center; cursor: pointer; }
-    .scorer-player-card.active { border-color: var(--green); box-shadow: 0 0 18px var(--green-glow); }
+    .scorer-player-card.active { border-color: var(--green); border-width: 3px; background: var(--green-glow); box-shadow: 0 0 22px var(--green-glow); transform: translateY(-1px); }
+    .scorer-status-badge.throwing { background: var(--green); color: var(--green-text-on); border-color: var(--green); }
+    #scorerActiveLabel {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--green);
+      color: var(--green-text-on);
+      margin-bottom: 6px;
+      box-shadow: 0 2px 10px var(--green-glow);
+    }
+    #scorerActiveLabel.is-nachwurf {
+      background: var(--amber);
+      color: #451a03;
+      box-shadow: 0 2px 10px var(--amber-glow);
+    }
+    #scorerActiveLabel.is-finished {
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
     .scorer-player-card.is-absent { border-color: var(--red); border-style: dashed; opacity: 0.72; }
     .scorer-player-name { font-size: 0.96rem; font-weight: 800; }
     .scorer-player-rem { font-size: 2.5rem; font-weight: 900; line-height: 1.1; margin: 4px 0; font-variant-numeric: tabular-nums; }
@@ -664,7 +691,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.0</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.1</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1130,7 +1157,7 @@
 
       <div class="scorer-display">
         <div>
-          <div style="font-size:0.76rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;" id="scorerActiveLabel">Am Wurf: –</div>
+          <div id="scorerActiveLabel">🎯 Am Wurf: –</div>
           <div class="scorer-input-val" id="scorerInputValue">0</div>
           <div class="scorer-big-darts" id="scorerBigDarts">
             <span class="scorer-big-dart" id="sBig0">–</span>
@@ -1259,7 +1286,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.0';
+    const APP_VERSION = 'v4.1';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -3072,7 +3099,10 @@
         }
       }
       const activeName = getPlayerById(m.playerIds[live.activeIdx])?.name || '-';
-      document.getElementById('scorerActiveLabel').textContent = live.legFinished ? (m.isQuickMatch ? 'MATCH BEENDET!' : 'SPIEL BEENDET – Ergebnis übernehmen!') : live.nachwurfActive ? `NACHWURF (${live.nachwurfRemaining.length} offen): ${activeName}` : `Am Wurf: ${activeName}`;
+      const activeLabelEl = document.getElementById('scorerActiveLabel');
+      activeLabelEl.textContent = live.legFinished ? (m.isQuickMatch ? 'MATCH BEENDET!' : 'SPIEL BEENDET – Ergebnis übernehmen!') : live.nachwurfActive ? `⏳ NACHWURF (${live.nachwurfRemaining.length} offen): ${activeName}` : `🎯 Am Wurf: ${activeName}`;
+      activeLabelEl.classList.toggle('is-nachwurf', !live.legFinished && Boolean(live.nachwurfActive));
+      activeLabelEl.classList.toggle('is-finished', Boolean(live.legFinished));
       document.getElementById('scorerInputValue').textContent = scorerInputStr || '0';
       document.getElementById('scorerLastAction').textContent = live.lastAction || '–';
       const pending = scorerMode === 'dart' ? scorerDartBuffer.reduce((s, d) => s + d.value, 0) : (scorerInputStr ? (parseInt(scorerInputStr, 10) || 0) : 0);
@@ -3109,6 +3139,8 @@
           extraClass = 'is-checked'; badgeHtml = `<span class="scorer-status-badge checked">✓ Fertig</span>`;
         } else if (live.nachwurfActive && (live.nachwurfRemaining || []).includes(idx)) {
           badgeHtml = `<span class="scorer-status-badge nachwurf">${act ? '🎯 Nachwurf' : '⏳ Nachwurf'}</span>`;
+        } else if (act) {
+          badgeHtml = `<span class="scorer-status-badge throwing">🎯 AM WURF</span>`;
         }
         const legsHtml = m.isQuickMatch ? `<div style="font-size:0.78rem; font-weight:800; color:var(--green); margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : '';
         const absentToggleBtn = m.isQuickMatch ? '' : `<button type="button" class="absent-btn${isAbsent ? ' is-absent' : ''}" style="margin-top:8px; width:auto; padding:3px 10px;" onclick="event.stopPropagation(); toggleAbsent('${m.id}', '${pid}')">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>`;
