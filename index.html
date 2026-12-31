@@ -777,7 +777,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.4</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.5</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1223,6 +1223,7 @@
       <input type="text" id="scoliaSerialInput" placeholder="Seriennummer (Serial Number)" />
       <input type="password" id="scoliaTokenInput" placeholder="Access Token (API-Schlüssel)" />
       <button class="btn btn-primary btn-sm" type="button" id="scoliaConnectBtn" onclick="toggleScoliaConnection()">Verbinden</button>
+      <button class="btn btn-secondary btn-sm" type="button" id="scoliaClearCredsBtn" onclick="clearScoliaCreds()" title="Gespeicherte Scolia-Zugangsdaten aus diesem Browser löschen">🔒 Löschen</button>
       <span class="status-pill free" id="scoliaStatusPill">Nicht verbunden</span>
     </div>
 
@@ -1378,7 +1379,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.4';
+    const APP_VERSION = 'v4.5';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -3017,6 +3018,20 @@
         if (snEl && c.serialNumber) snEl.value = c.serialNumber;
         if (tkEl && c.accessToken) tkEl.value = c.accessToken;
       } catch (e) {}
+    }
+
+    function clearScoliaCreds() {
+      if (scoliaWs) {
+        try { scoliaWs.close(); } catch (e) {}
+        scoliaWs = null; scoliaConnected = false;
+      }
+      try { localStorage.removeItem(SCOLIA_CREDS_KEY); } catch (e) {}
+      const snEl = document.getElementById('scoliaSerialInput');
+      const tkEl = document.getElementById('scoliaTokenInput');
+      if (snEl) snEl.value = '';
+      if (tkEl) tkEl.value = '';
+      updateScoliaStatusUI('disconnected', 'Nicht verbunden');
+      showToast('🔒 Scolia-Zugangsdaten gelöscht');
     }
 
     function updateScoliaStatusUI(status, text) {
