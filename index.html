@@ -324,54 +324,68 @@
     .chip button { background: none; border: none; color: var(--text-muted); font-size: 1.1rem; cursor: pointer; }
     .chip button:hover { color: var(--red); }
 
-    .wave-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; }
-    .wave-bar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .wave-title { font-size: 1rem; font-weight: 800; }
-    .wave-progress-wrap { width: 100%; height: 8px; background: var(--bg-base); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-    .wave-progress-fill { height: 100%; background: var(--green); border-radius: 999px; transition: width 0.3s ease; }
-    .wave-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .wave-tab-btn { background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
-    .wave-tab-btn.active { background: var(--green); color: var(--green-text-on); border-color: var(--green); }
-    .wave-tab-btn.done:not(.active) { border-color: var(--green); color: var(--green); }
-
-    .boards-grid, .tv-boards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-    .board-card, .tv-board-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
-    .board-card.board-done, .tv-board-card.status-fertig { border-color: var(--green); }
-    .board-card-header, .tv-board-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-    .board-title, .tv-board-num { font-size: 1.05rem; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .board-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
-    .board-done .board-dot { background: var(--green); }
-    .board-players, .tv-board-body { display: flex; flex-direction: column; gap: 8px; }
-
-    .match-player { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; }
-    .match-player.scratched { border-color: var(--red); background: var(--red-glow); }
-    .match-player.is-absent { border-color: var(--red); border-style: dashed; opacity: 0.85; }
-    .match-player.is-throwing { border-color: var(--green); background: var(--green-glow); box-shadow: 0 0 12px var(--green-glow); }
-    .match-player.is-nachwurf-turn { border-color: var(--amber); background: var(--amber-glow); box-shadow: 0 0 12px var(--amber-glow); }
-    .match-player.is-checked-out { border-color: var(--green); }
-    .mp-throw-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green); color: var(--green-text-on); margin-left: 6px; vertical-align: middle; }
-    .mp-nachwurf-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #e37400; color: #ffffff; margin-left: 6px; vertical-align: middle; }
-    .mp-done-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green-glow); color: var(--green); border: 1px solid rgba(129, 201, 149, 0.55); margin-left: 6px; vertical-align: middle; }
-    .mp-absent-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--red-glow); color: var(--red); border: 1px solid rgba(242, 139, 130, 0.55); margin-left: 6px; vertical-align: middle; }
-    .mp-live-visit { font-size: 0.76rem; font-weight: 800; color: var(--amber); margin-top: 3px; font-variant-numeric: tabular-nums; }
-    .mp-name { font-weight: 700; font-size: 0.94rem; }
-    .eliminated-text { text-decoration: line-through; opacity: 0.6; }
-    .mp-rank-badge { display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-right: 6px; background: var(--bg-surface-2); color: var(--text-main); border: 1px solid var(--border); }
-    .mp-rank-badge.first { background: var(--green-glow); color: var(--green); border-color: rgba(129, 201, 149, 0.5); }
-    .mp-rank-badge.scratch { background: var(--red-glow); color: var(--red); border-color: rgba(242, 139, 130, 0.5); }
-    .mp-rem-pill { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-left: 6px; }
-    .lives-wrap { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
-    .life-pill { width: 12px; height: 6px; border-radius: 999px; background: var(--border); }
-    .life-pill.alive { background: var(--green); }
-    .lives-text { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-left: 4px; }
-
-    /* Einheitlich ausgerichtete Action-Buttons rechts */
-    .mp-actions {
+    /* Saubere, gleichmäßige Grid-Ansicht für die Teilnehmerliste */
+    .participants-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+      margin-top: 0;
+    }
+    .participant-item {
       display: flex;
-      flex-direction: column;
-      gap: 5px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .participant-item:hover {
+      border-color: var(--green);
+      background: var(--bg-surface-2);
+    }
+    .participant-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
-      width: 96px;
+    }
+    .participant-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .participant-del {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .participant-del:hover {
+      color: var(--red);
+      background: var(--red-glow);
     }
     .scratch-btn, .absent-btn {
       width: 100%;
@@ -870,7 +884,7 @@
           </div>
         </div>
         <div id="setupPlayerListWrap" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
-          <div id="setupPlayerList" class="chips-wrap" style="margin-top:0;"></div>
+          <div id="setupPlayerList" class="participants-grid"></div>
         </div>
       </div>
     </section>
@@ -1949,8 +1963,12 @@
       document.getElementById('participantCountBadge').textContent = `(${state.players.length})`;
       const q = (document.getElementById('setupPlayerSearch')?.value || '').trim().toLowerCase();
       if (!state.players.length) { el.innerHTML = '<div style="color:var(--text-muted); font-size:0.9rem;">Noch keine Spieler eingetragen.</div>'; return; }
-      const filtered = q ? state.players.filter(p => p.name.toLowerCase().includes(q)) : state.players;
-      el.innerHTML = filtered.length ? filtered.map(p => `<span class="chip"><span>${escapeHtml(p.name)}</span><button onclick="removePlayer('${p.id}')">&times;</button></span>`).join('') : '<div style="color:var(--text-muted); font-size:0.9rem;">Keine Spieler gefunden.</div>';
+      const filtered = state.players
+        .map((p, idx) => ({ p, num: idx + 1 }))
+        .filter(({ p }) => !q || p.name.toLowerCase().includes(q));
+      el.innerHTML = filtered.length
+        ? filtered.map(({ p, num }) => `<div class="participant-item"><span class="participant-num">${num}</span><span class="participant-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span><button type="button" class="participant-del" onclick="removePlayer('${p.id}')" title="Spieler entfernen">&times;</button></div>`).join('')
+        : '<div style="color:var(--text-muted); font-size:0.9rem;">Keine Spieler gefunden.</div>';
     }
 
     function getLegAufnahmeNum(m, live) {
