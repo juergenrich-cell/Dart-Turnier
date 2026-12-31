@@ -227,7 +227,7 @@
     @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
 
     label.field-label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
-    input[type="text"], input[type="number"], select, textarea {
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
       width: 100%;
       background: var(--bg-base);
       border: 1px solid var(--border);
@@ -436,6 +436,9 @@
     .scorer-overlay.open { display: flex; }
     .scorer-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; }
     .scorer-topbar-left, .scorer-topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .scorer-scolia-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: none; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .scorer-scolia-bar.open { display: flex; }
+    .scorer-scolia-bar input { width: auto; flex: 1 1 160px; padding: 7px 11px; font-size: 0.84rem; }
     .scorer-players-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     .scorer-player-card { background: var(--bg-surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 14px 12px; text-align: center; cursor: pointer; }
     .scorer-player-card.active { border-color: var(--green); box-shadow: 0 0 18px var(--green-glow); }
@@ -511,19 +514,15 @@
       <div class="brand">
         <div class="brand-icon" title="Schwarzwald Dart Kratzer-Turnier">
           <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- Hintergrund-Kreis -->
             <circle cx="32" cy="32" r="30" fill="#0f291c" stroke="#d4af37" stroke-width="2.2"/>
-            <!-- Stilisierte Dartscheibe im unteren Bereich -->
             <circle cx="32" cy="36" r="19" fill="#181a1b" stroke="#81c995" stroke-width="1"/>
             <circle cx="32" cy="36" r="15" fill="none" stroke="#e8e2d5" stroke-width="3.2" stroke-dasharray="4.7 4.7"/>
             <circle cx="32" cy="36" r="10.5" fill="none" stroke="#c62828" stroke-width="1.8" stroke-dasharray="3.3 3.3"/>
             <circle cx="32" cy="36" r="10.5" fill="none" stroke="#2e7d32" stroke-width="1.8" stroke-dasharray="3.3 3.3" stroke-dashoffset="3.3"/>
             <circle cx="32" cy="36" r="4.2" fill="#2e7d32"/>
             <circle cx="32" cy="36" r="2.2" fill="#d32f2f"/>
-            <!-- Typische geschwungene Bollenhut-Krempe -->
             <path d="M12 31 C16 26, 24 25, 32 25 C40 25, 48 26, 52 31 C50 36, 45 38, 43 34 C39 30, 25 30, 21 34 C19 38, 14 36, 12 31 Z" fill="#f3efe6" stroke="#b8ae9c" stroke-width="1"/>
             <path d="M17 31.5 C22 29, 42 29, 47 31.5 C45 34.5, 42 35, 40 32 C36 30, 28 30, 24 32 C22 35, 19 34.5, 17 31.5 Z" fill="#232526" opacity="0.72"/>
-            <!-- Bollen im Scolia-Heatmap-Stil (Grundform) -->
             <circle cx="17.5" cy="25.5" r="5" fill="#b71c1c"/>
             <circle cx="46.5" cy="25.5" r="5" fill="#b71c1c"/>
             <circle cx="22.5" cy="18.5" r="5.6" fill="#c62828"/>
@@ -532,7 +531,6 @@
             <circle cx="24" cy="23.5" r="5.8" fill="#e53935"/>
             <circle cx="40" cy="23.5" r="5.8" fill="#e53935"/>
             <circle cx="32" cy="21" r="6.4" fill="#ef5350"/>
-            <!-- Scolia-Trefferpunkte (Dot-Cluster auf den Bollen) -->
             <circle cx="30" cy="12" r="1" fill="#fff" opacity="0.9"/>
             <circle cx="33.5" cy="11.5" r="0.9" fill="#ffe082" opacity="0.9"/>
             <circle cx="32" cy="15" r="1.1" fill="#fff" opacity="0.85"/>
@@ -545,14 +543,13 @@
             <circle cx="42" cy="24.5" r="0.9" fill="#ffe082" opacity="0.85"/>
             <circle cx="21.5" cy="17.5" r="0.9" fill="#fff" opacity="0.8"/>
             <circle cx="42.5" cy="17.5" r="0.9" fill="#fff" opacity="0.8"/>
-            <!-- Goldener Dartpfeil im Bullseye -->
             <path d="M51 47L32.8 36.4" stroke="#fdd663" stroke-width="2.4" stroke-linecap="round"/>
             <path d="M47 45L52 46.5L51.5 51L47.5 48.5L47 45Z" fill="#fdd663"/>
           </svg>
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v2.5</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v3.1</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -955,6 +952,7 @@
         <select id="scorerOutMode" style="width:auto; padding:6px 10px;" onchange="changeScorerOutMode()">
           <option value="double">Double Out</option><option value="master">Master Out</option><option value="single">Single Out</option>
         </select>
+        <button class="btn btn-secondary btn-sm" type="button" id="scoliaBarToggleBtn" onclick="toggleScoliaBar()">📷 Scolia <span id="scoliaStatusDot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text-muted);margin-left:4px;"></span></button>
       </div>
       <div class="scorer-topbar-right">
         <button class="btn btn-amber btn-sm" onclick="undoScorerTurn()">↩ Undo</button>
@@ -962,6 +960,14 @@
         <button class="btn btn-danger btn-sm" id="scorerScratchLosersBtn" onclick="applyLastTwoScratches()">✕ Letzte 2 kratzen &amp; übernehmen</button>
         <button class="btn btn-primary btn-sm" id="scorerCloseBtn" onclick="closeBoardScorer()">Speichern &amp; Schließen</button>
       </div>
+    </div>
+
+    <div id="scorerScoliaBar" class="scorer-scolia-bar">
+      <strong style="font-size:0.84rem; white-space:nowrap;">📷 Scolia Auto-Scoring:</strong>
+      <input type="text" id="scoliaSerialInput" placeholder="Seriennummer (Serial Number)" />
+      <input type="password" id="scoliaTokenInput" placeholder="Access Token (API-Schlüssel)" />
+      <button class="btn btn-primary btn-sm" type="button" id="scoliaConnectBtn" onclick="toggleScoliaConnection()">Verbinden</button>
+      <span class="status-pill free" id="scoliaStatusPill">Nicht verbunden</span>
     </div>
 
     <div id="scorerPlayersGrid" class="scorer-players-grid"></div>
@@ -1111,7 +1117,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v3.0';
+    const APP_VERSION = 'v3.1';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -1777,7 +1783,6 @@
       const pct = Math.round((doneCount / state.matches.length) * 100);
       const hasNext = state.currentWave < totalWaves;
 
-      // Geschätzte Restzeit & Uhrzeit für den nächsten Durchgang / die nächste Runde berechnen
       let etaHtml = '';
       if (openTotal > 0) {
         const waveMatches = getMatchesForWave(state.currentWave);
@@ -1843,7 +1848,6 @@
         const playerScratches = new Map();
         state.players.forEach(p => playerScratches.set(p.name, 0));
 
-        // Alle Kratzer bis einschließlich der gefilterten Runde aufsummieren
         const allRows = getAllMatchesTableRows();
         allRows.forEach(r => {
           if (r.round <= targetRound && r.scratches && r.scratches !== '–') {
@@ -2281,6 +2285,7 @@
           return `<button type="button" class="scorer-key quick" onclick="addScorerDart(${n})">${label}</button>`;
         }).join('');
       }
+      loadScoliaCredsToUI();
       document.getElementById('boardScorerOverlay').classList.add('open');
       setScorerMode(scorerMode);
     }
@@ -2382,6 +2387,117 @@
       renderBoardScorer();
     }
 
+    /* ========== Scolia WebSocket-API Integration ========== */
+    const SCOLIA_CREDS_KEY = 'dart_kratzer_scolia_creds';
+    let scoliaWs = null;
+    let scoliaConnected = false;
+
+    function toggleScoliaBar() {
+      const bar = document.getElementById('scorerScoliaBar');
+      if (bar) bar.classList.toggle('open');
+    }
+
+    function loadScoliaCredsToUI() {
+      try {
+        const raw = localStorage.getItem(SCOLIA_CREDS_KEY);
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        const snEl = document.getElementById('scoliaSerialInput');
+        const tkEl = document.getElementById('scoliaTokenInput');
+        if (snEl && c.serialNumber) snEl.value = c.serialNumber;
+        if (tkEl && c.accessToken) tkEl.value = c.accessToken;
+      } catch (e) {}
+    }
+
+    function updateScoliaStatusUI(status, text) {
+      const dot = document.getElementById('scoliaStatusDot');
+      const pill = document.getElementById('scoliaStatusPill');
+      const btn = document.getElementById('scoliaConnectBtn');
+      if (status === 'connected') {
+        if (dot) dot.style.background = 'var(--green)';
+        if (pill) { pill.className = 'status-pill done'; pill.textContent = text || 'Verbunden'; }
+        if (btn) { btn.className = 'btn btn-danger btn-sm'; btn.textContent = 'Trennen'; }
+      } else if (status === 'connecting') {
+        if (dot) dot.style.background = 'var(--amber)';
+        if (pill) { pill.className = 'status-pill running'; pill.textContent = text || 'Verbinde…'; }
+        if (btn) { btn.className = 'btn btn-secondary btn-sm'; btn.textContent = 'Abbrechen'; }
+      } else {
+        if (dot) dot.style.background = 'var(--text-muted)';
+        if (pill) { pill.className = 'status-pill free'; pill.textContent = text || 'Nicht verbunden'; }
+        if (btn) { btn.className = 'btn btn-primary btn-sm'; btn.textContent = 'Verbinden'; }
+      }
+    }
+
+    function parseScoliaSector(rawSector) {
+      const s = String(rawSector || '').trim().toUpperCase();
+      if (!s || s === 'NONE' || s === 'MISS' || s === '0') return { mult: 1, num: 0 };
+      if (s === 'BULL' || s === 'DBULL' || s === '50' || s === 'D25') return { mult: 1, num: 50 };
+      if (s === '25' || s === 'SBULL' || s === 'S25' || s === 'OUTER') return { mult: 1, num: 25 };
+      const m = s.match(/^([SDT])?(\d{1,2})$/);
+      if (m) {
+        const mult = m[1] === 'T' ? 3 : (m[1] === 'D' ? 2 : 1);
+        const num = parseInt(m[2], 10);
+        if (num >= 1 && num <= 20) return { mult, num };
+      }
+      return { mult: 1, num: 0 };
+    }
+
+    function handleScoliaMessage(msg) {
+      if (!activeScorerMatchId) return;
+      const type = String(msg?.type || msg?.event || '').toUpperCase();
+      if (type === 'THROW_DETECTED') {
+        const sector = msg?.payload?.sector ?? msg?.sector ?? msg?.data?.sector ?? 'None';
+        const parsed = parseScoliaSector(sector);
+        if (scorerMode !== 'dart') setScorerMode('dart');
+        setScorerMult(parsed.mult);
+        addScorerDart(parsed.num);
+      } else if (type === 'TAKEOUT_FINISHED') {
+        if (scorerDartBuffer.length > 0) commitScorerDartBuffer();
+      }
+    }
+
+    function toggleScoliaConnection() {
+      if (scoliaWs) {
+        try { scoliaWs.close(); } catch (e) {}
+        scoliaWs = null; scoliaConnected = false;
+        updateScoliaStatusUI('disconnected', 'Getrennt');
+        showToast('Scolia getrennt');
+        return;
+      }
+      const serialNumber = (document.getElementById('scoliaSerialInput')?.value || '').trim();
+      const accessToken = (document.getElementById('scoliaTokenInput')?.value || '').trim();
+      if (!serialNumber || !accessToken) return showToast('Bitte Seriennummer und Access Token eingeben.');
+      try { localStorage.setItem(SCOLIA_CREDS_KEY, JSON.stringify({ serialNumber, accessToken })); } catch (e) {}
+
+      const wsUrl = `wss://game.scoliadarts.com/api/v1/social?serialNumber=${encodeURIComponent(serialNumber)}&accessToken=${encodeURIComponent(accessToken)}`;
+      updateScoliaStatusUI('connecting', 'Verbinde…');
+      try {
+        scoliaWs = new WebSocket(wsUrl);
+        scoliaWs.onopen = () => {
+          scoliaConnected = true;
+          updateScoliaStatusUI('connected', 'Live verbunden');
+          showToast('📷 Scolia erfolgreich verbunden!');
+          if (scorerMode !== 'dart') setScorerMode('dart');
+        };
+        scoliaWs.onmessage = (ev) => {
+          try { handleScoliaMessage(JSON.parse(ev.data)); } catch (e) {}
+        };
+        scoliaWs.onerror = () => {
+          scoliaConnected = false;
+          updateScoliaStatusUI('disconnected', 'Verbindungsfehler');
+          showToast('Scolia-Verbindung fehlgeschlagen (Token/SN prüfen).');
+        };
+        scoliaWs.onclose = () => {
+          scoliaWs = null; scoliaConnected = false;
+          updateScoliaStatusUI('disconnected', 'Nicht verbunden');
+        };
+      } catch (e) {
+        scoliaWs = null; scoliaConnected = false;
+        updateScoliaStatusUI('disconnected', 'Fehler');
+        showToast('WebSocket konnte nicht gestartet werden.');
+      }
+    }
+
     function scorerSelectPlayer(idx) {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const live = getMatchLiveData(m); live.activeIdx = idx; live.currentVisitText = ''; live.pendingPoints = 0; scorerInputStr = ''; saveState(m.board); renderBoardScorer();
@@ -2415,7 +2531,6 @@
       live.throwLog.push({ nr: live.throwLog.length + 1, time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), playerId: pid, playerName: pObj?.name || 'Spieler', points: bust ? 0 : points, rawPoints: points, darts: dartsDetail || '', remainingAfter: pd.remaining, bust, note });
       live.currentVisitText = ''; live.pendingPoints = 0; scorerClearInput();
 
-      // Schnellspiel mit Gewinnsätzen (First to X Legs) – keine Kratzer!
       if (m.isQuickMatch && !bust && newRem === 0) {
         if (!m.quickLegs) m.quickLegs = {};
         m.quickLegs[pid] = (m.quickLegs[pid] || 0) + 1;
@@ -2502,7 +2617,6 @@
       const live = getMatchLiveData(m);
       const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
       const count = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
-      // Abwesende Spieler bekommen automatisch zuerst einen Kratzer!
       const losers = [...m.playerIds].sort((a, b) => {
         const absA = absentIds.includes(a) ? 1 : 0;
         const absB = absentIds.includes(b) ? 1 : 0;
