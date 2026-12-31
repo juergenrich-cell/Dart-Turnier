@@ -387,6 +387,101 @@
       color: var(--red);
       background: var(--red-glow);
     }
+
+    /* Wellen- / Durchgangs-Leiste */
+    .wave-bar {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wave-bar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .wave-title { font-size: 0.92rem; font-weight: 800; color: var(--text-main); }
+    .wave-progress-wrap { width: 100%; height: 8px; background: var(--bg-surface-2); border-radius: 999px; overflow: hidden; }
+    .wave-progress-fill { height: 100%; background: var(--green); border-radius: 999px; transition: width 0.25s ease; }
+    .wave-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wave-tab-btn {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .wave-tab-btn.active { background: var(--green); color: var(--green-text-on); border-color: var(--green); }
+    .wave-tab-btn.done { border-color: var(--green); color: var(--green); }
+
+    /* Boards-Grid & Board-Karten */
+    .boards-grid, .tv-boards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .board-card, .tv-board-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .board-card.board-done, .tv-board-card.status-fertig { border-color: rgba(129, 201, 149, 0.55); opacity: 0.88; }
+    .board-card-header, .tv-board-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .board-title, .tv-board-num { font-size: 1rem; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
+    .board-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); display: inline-block; }
+    .board-players, .tv-board-body { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Spieler-Zeilen im Board */
+    .match-player {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .match-player.is-throwing { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .match-player.is-nachwurf-turn { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+    .match-player.scratched { border-color: var(--red); background: var(--red-glow); }
+    .match-player.is-absent { border-style: dashed; border-color: var(--red); opacity: 0.7; }
+    .mp-name { font-size: 0.92rem; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .mp-name.eliminated-text { text-decoration: line-through; opacity: 0.6; }
+    .mp-actions { display: flex; flex-direction: column; gap: 5px; min-width: 96px; flex-shrink: 0; }
+    .mp-live-visit { font-size: 0.78rem; font-weight: 700; color: var(--amber); margin-top: 2px; }
+    .mp-rem-pill { font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-main); }
+    .mp-rank-badge { font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--bg-surface-2); border: 1px solid var(--border); }
+    .mp-rank-badge.first { background: var(--green-glow); color: var(--green); border-color: var(--green); }
+    .mp-rank-badge.scratch { background: var(--red-glow); color: var(--red); border-color: var(--red); }
+    .mp-throw-badge, .mp-nachwurf-badge, .mp-done-badge, .mp-absent-badge { font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .mp-throw-badge { background: var(--green-glow); color: var(--green); }
+    .mp-nachwurf-badge { background: var(--amber-glow); color: var(--amber); }
+    .mp-done-badge { background: var(--bg-surface-2); color: var(--text-muted); }
+    .mp-absent-badge { background: var(--red-glow); color: var(--red); }
+
+    /* Leben-Anzeige (Pills) */
+    .lives-wrap { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
+    .life-pill { width: 14px; height: 6px; border-radius: 999px; background: var(--bg-surface-2); border: 1px solid var(--border); display: inline-block; }
+    .life-pill.alive { background: var(--green); border-color: var(--green); }
+    .lives-text { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+
     .scratch-btn, .absent-btn {
       width: 100%;
       display: inline-flex;
