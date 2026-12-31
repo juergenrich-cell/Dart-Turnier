@@ -584,6 +584,35 @@
       border: 1px solid var(--border);
       box-shadow: none;
     }
+    .scorer-active-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .scorer-active-row #scorerActiveLabel {
+      margin-bottom: 0;
+    }
+    #scorerActiveRem {
+      display: none;
+      align-items: center;
+      font-size: 0.96rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 2px solid var(--green);
+      white-space: nowrap;
+    }
+    #scorerActiveRem.visible { display: inline-flex; }
+    #scorerActiveRem.is-bust {
+      background: var(--red-glow);
+      color: var(--red);
+      border-color: var(--red);
+    }
     .scorer-player-card.is-absent { border-color: var(--red); border-style: dashed; opacity: 0.72; }
     .scorer-player-name { font-size: 0.96rem; font-weight: 800; }
     .scorer-player-rem { font-size: 2.5rem; font-weight: 900; line-height: 1.1; margin: 4px 0; font-variant-numeric: tabular-nums; }
@@ -691,7 +720,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.1</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.2</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1157,7 +1186,7 @@
 
       <div class="scorer-display">
         <div>
-          <div id="scorerActiveLabel">🎯 Am Wurf: –</div>
+          <div class="scorer-active-row"><div id="scorerActiveLabel">🎯 Am Wurf: –</div><span id="scorerActiveRem">Rest –</span></div>
           <div class="scorer-input-val" id="scorerInputValue">0</div>
           <div class="scorer-big-darts" id="scorerBigDarts">
             <span class="scorer-big-dart" id="sBig0">–</span>
@@ -1286,7 +1315,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.1';
+    const APP_VERSION = 'v4.2';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -3098,14 +3127,28 @@
           }
         }
       }
-      const activeName = getPlayerById(m.playerIds[live.activeIdx])?.name || '-';
+      const activePid = m.playerIds[live.activeIdx];
+      const activeName = getPlayerById(activePid)?.name || '-';
+      const pending = scorerMode === 'dart' ? scorerDartBuffer.reduce((s, d) => s + d.value, 0) : (scorerInputStr ? (parseInt(scorerInputStr, 10) || 0) : 0);
       const activeLabelEl = document.getElementById('scorerActiveLabel');
       activeLabelEl.textContent = live.legFinished ? (m.isQuickMatch ? 'MATCH BEENDET!' : 'SPIEL BEENDET – Ergebnis übernehmen!') : live.nachwurfActive ? `⏳ NACHWURF (${live.nachwurfRemaining.length} offen): ${activeName}` : `🎯 Am Wurf: ${activeName}`;
       activeLabelEl.classList.toggle('is-nachwurf', !live.legFinished && Boolean(live.nachwurfActive));
       activeLabelEl.classList.toggle('is-finished', Boolean(live.legFinished));
+      const activeRemEl = document.getElementById('scorerActiveRem');
+      if (activeRemEl) {
+        if (live.legFinished || !live.scores[activePid]) {
+          activeRemEl.classList.remove('visible', 'is-bust');
+        } else {
+          const curRem = live.scores[activePid].remaining;
+          const nextRem = curRem - pending;
+          const isBust = pending > 0 && (nextRem < 0 || ((live.outMode === 'double' || live.outMode === 'master') && nextRem === 1));
+          activeRemEl.textContent = isBust ? 'BUST' : `Rest: ${pending > 0 ? nextRem : curRem}`;
+          activeRemEl.classList.add('visible');
+          activeRemEl.classList.toggle('is-bust', isBust);
+        }
+      }
       document.getElementById('scorerInputValue').textContent = scorerInputStr || '0';
       document.getElementById('scorerLastAction').textContent = live.lastAction || '–';
-      const pending = scorerMode === 'dart' ? scorerDartBuffer.reduce((s, d) => s + d.value, 0) : (scorerInputStr ? (parseInt(scorerInputStr, 10) || 0) : 0);
 
       let rankedIds = [], scratchSet = new Set();
       if (live.legFinished) {
