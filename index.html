@@ -549,6 +549,54 @@
 
     .scorer-overlay { position: fixed; inset: 0; background: var(--bg-base); z-index: 150; display: none; flex-direction: column; padding: 14px; gap: 12px; overflow-y: auto; }
     .scorer-overlay.open { display: flex; }
+    #scorerFloatToggleBtn { display: none; }
+    @media (min-width: 900px) {
+      #scorerFloatToggleBtn { display: inline-flex; }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating {
+        inset: auto;
+        top: 64px;
+        left: 50%;
+        width: min(560px, 92vw);
+        max-height: calc(100vh - 84px);
+        border: 2px solid var(--green);
+        border-radius: var(--radius);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--border);
+        padding: 12px;
+        gap: 10px;
+        resize: both;
+        overflow: auto;
+        transform: translateX(-50%);
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating.has-custom-pos {
+        transform: none;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-topbar {
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+        padding: 8px 12px;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-topbar.is-dragging {
+        cursor: grabbing;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-players-grid {
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 8px;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-player-card {
+        padding: 10px 8px;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-player-rem {
+        font-size: 1.9rem;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-key {
+        padding: 10px 4px;
+        font-size: 1.05rem;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-log-scroll {
+        max-height: 150px;
+      }
+    }
     .scorer-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; }
     .scorer-topbar-left, .scorer-topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .scorer-scolia-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: none; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -729,7 +777,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.3</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.4</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1162,6 +1210,7 @@
         <button class="btn btn-secondary btn-sm" type="button" id="scoliaBarToggleBtn" onclick="toggleScoliaBar()">📷 Scolia <span id="scoliaStatusDot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text-muted);margin-left:4px;"></span></button>
       </div>
       <div class="scorer-topbar-right">
+        <button class="btn btn-secondary btn-sm" type="button" id="scorerFloatToggleBtn" onclick="toggleScorerFloating()" title="Zwischen schwebendem Fenster und Vollbild wechseln">🗖 Vollbild</button>
         <button class="btn btn-amber btn-sm" onclick="undoScorerTurn()">↩ Undo</button>
         <button class="btn btn-secondary btn-sm" onclick="resetScorerLeg()">Leg neu starten</button>
         <button class="btn btn-danger btn-sm" id="scorerScratchLosersBtn" onclick="applyLastTwoScratches()">✕ Letzte 2 kratzen &amp; übernehmen</button>
@@ -1329,7 +1378,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.3';
+    const APP_VERSION = 'v4.4';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2747,10 +2796,87 @@
       return m.liveScoring;
     }
 
+    const SCORER_FLOAT_KEY = 'dart_kratzer_scorer_float';
+    let scorerFloating = true;
+    try {
+      const savedFloat = localStorage.getItem(SCORER_FLOAT_KEY);
+      if (savedFloat === '0') scorerFloating = false;
+    } catch (e) {}
+
+    function applyScorerFloatingUI() {
+      const overlay = document.getElementById('boardScorerOverlay');
+      const btn = document.getElementById('scorerFloatToggleBtn');
+      if (!overlay) return;
+      const canFloat = window.innerWidth >= 900 && !document.body.classList.contains('board-lock-mode');
+      const useFloat = canFloat && scorerFloating;
+      overlay.classList.toggle('is-floating', useFloat);
+      if (!useFloat) {
+        overlay.classList.remove('has-custom-pos');
+        overlay.style.left = '';
+        overlay.style.top = '';
+      }
+      if (btn) {
+        btn.textContent = scorerFloating ? '🗖 Vollbild' : '🗗 Schwebend';
+        btn.title = scorerFloating ? 'Rechner im Vollbild anzeigen' : 'Rechner als frei bewegliches Fenster anzeigen';
+      }
+    }
+
+    function toggleScorerFloating() {
+      scorerFloating = !scorerFloating;
+      try { localStorage.setItem(SCORER_FLOAT_KEY, scorerFloating ? '1' : '0'); } catch (e) {}
+      applyScorerFloatingUI();
+    }
+
+    function setupScorerDrag() {
+      const overlay = document.getElementById('boardScorerOverlay');
+      const bar = overlay?.querySelector('.scorer-topbar');
+      if (!overlay || !bar || bar.dataset.dragInit === '1') return;
+      bar.dataset.dragInit = '1';
+      let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      bar.addEventListener('pointerdown', (e) => {
+        if (!overlay.classList.contains('is-floating')) return;
+        if (e.target.closest('button, select, input, a, label')) return;
+        dragging = true;
+        bar.classList.add('is-dragging');
+        const rect = overlay.getBoundingClientRect();
+        overlay.classList.add('has-custom-pos');
+        overlay.style.left = rect.left + 'px';
+        overlay.style.top = rect.top + 'px';
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        bar.setPointerCapture?.(e.pointerId);
+      });
+
+      bar.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const maxLeft = Math.max(0, window.innerWidth - overlay.offsetWidth);
+        const maxTop = Math.max(0, window.innerHeight - 60);
+        const nextLeft = Math.min(maxLeft, Math.max(0, origLeft + (e.clientX - startX)));
+        const nextTop = Math.min(maxTop, Math.max(0, origTop + (e.clientY - startY)));
+        overlay.style.left = nextLeft + 'px';
+        overlay.style.top = nextTop + 'px';
+      });
+
+      const stopDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        bar.classList.remove('is-dragging');
+        if (e?.pointerId !== undefined) bar.releasePointerCapture?.(e.pointerId);
+      };
+      bar.addEventListener('pointerup', stopDrag);
+      bar.addEventListener('pointercancel', stopDrag);
+      window.addEventListener('resize', () => applyScorerFloatingUI());
+    }
+
     function openBoardScorer(matchId) {
       const m = state.matches.find(x => x.id === matchId);
       if (!m) return;
       activeScorerMatchId = matchId;
+      setupScorerDrag();
+      applyScorerFloatingUI();
       const live = getMatchLiveData(m);
       scorerInputStr = '';
       scorerDartBuffer = [];
