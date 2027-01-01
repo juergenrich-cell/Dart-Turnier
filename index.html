@@ -545,6 +545,14 @@
     .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 120; }
     .modal-overlay.open { display: flex; }
     .modal-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); max-width: 460px; width: 100%; padding: 26px 22px; text-align: center; box-shadow: var(--shadow); }
+    .rules-modal-box { max-width: 660px; text-align: left; max-height: 85vh; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+    .rules-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 22px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .rules-modal-body { font-size: 0.9rem; line-height: 1.6; color: var(--text-main); padding: 16px 22px; overflow-y: auto; flex: 1 1 auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .rules-modal-body::-webkit-scrollbar { width: 8px; }
+    .rules-modal-body::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+    .rules-modal-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    .rules-modal-body::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    .rules-modal-footer { padding: 12px 22px 18px; border-top: 1px solid var(--border); text-align: right; flex-shrink: 0; }
     .modal-box h2 { font-size: 1.45rem; margin-bottom: 8px; }
     .modal-box p { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 18px; }
     .podium-row { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 8px; font-weight: 700; background: var(--bg-base); border: 1px solid var(--border); }
@@ -827,7 +835,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.6</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.7</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1400,13 +1408,13 @@
   </div>
 
   <div id="rulesModal" class="modal-overlay" onclick="if(event.target===this) closeModal('rulesModal')">
-    <div class="modal-box" style="max-width:640px; text-align:left; max-height:85vh; overflow-y:auto;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+    <div class="modal-box rules-modal-box">
+      <div class="rules-modal-header">
         <h2 style="margin:0; font-size:1.3rem;">🎯 Dart Kratzer-Turnier: Regeln &amp; Ablauf</h2>
         <button class="scorer-close-x" type="button" onclick="closeModal('rulesModal')" title="Schließen">✕</button>
       </div>
-      <div id="rulesModalBody" style="font-size:0.9rem; line-height:1.6; color:var(--text-main);"></div>
-      <div style="margin-top:18px; text-align:right;">
+      <div id="rulesModalBody" class="rules-modal-body"></div>
+      <div class="rules-modal-footer">
         <button class="btn btn-primary btn-sm" type="button" onclick="closeModal('rulesModal')">Verstanden</button>
       </div>
     </div>
@@ -1480,7 +1488,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.6';
+    const APP_VERSION = 'v5.7';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2199,7 +2207,7 @@
           <ul style="padding-left:20px; margin-bottom:12px; display:flex; flex-direction:column; gap:6px;">
             <li><strong>Kratzer:</strong> Für ein verlorenes Gruppenspiel gibt es einen Kratzer (Strafpunkt) – man verliert genau 1 Leben. In diesem Turnier startet jede${isTeam ? 's Team' : 'r Spieler'} mit <strong>${maxLives} Leben</strong>.</li>
             <li><strong>Schwimmen:</strong> Wer nur noch <strong>1 Leben übrig</strong> hat (z. B. ${maxLives - 1} von ${maxLives} Kratzern), „schwimmt“ – der nächste Kratzer bedeutet das Aus. ${swimEnabled ? 'Schwimmende Spieler werden in der App überall automatisch <strong>amber/orange</strong> markiert (<code>🌊 Schwimmt</code>).' : 'Die farbliche Schwimmen-Markierung ist in den Einstellungen aktuell deaktiviert.'}</li>
-            <li><strong>Turniersieg:</strong> Wer alle ${maxLives} Leben verbraucht, scheidet aus. Gespielt wird, bis nur noch <strong>ein letztes ${isTeam ? 'Team' : 'Spieler'}</strong> übrig ist.</li>
+            <li><strong>Turniersieg:</strong> Wer alle ${maxLives} Leben verbraucht, scheidet aus. Gespielt wird, bis nur noch <strong>${isTeam ? 'ein letztes Team' : 'ein letzter Spieler'}</strong> übrig ist.</li>
           </ul>
 
           <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">2. Ablauf am Board</h3>
