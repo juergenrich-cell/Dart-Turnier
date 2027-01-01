@@ -822,7 +822,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.9</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.0</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1394,6 +1394,22 @@
     </div>
   </div>
 
+  <div id="checkoutDartsModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:380px;">
+      <div style="font-size:2.4rem; margin-bottom:6px;">🎯</div>
+      <h2>Checkout!</h2>
+      <p id="checkoutDartsSub" style="margin-bottom:16px;">Wie viele Darts wurden für das Checkout benötigt?</p>
+      <div class="btn-row" style="justify-content:center; gap:10px;">
+        <button class="btn btn-primary" type="button" onclick="confirmCheckoutDarts(1)">1 Dart</button>
+        <button class="btn btn-primary" type="button" onclick="confirmCheckoutDarts(2)">2 Darts</button>
+        <button class="btn btn-primary" type="button" onclick="confirmCheckoutDarts(3)">3 Darts</button>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn btn-secondary btn-sm" type="button" onclick="cancelCheckoutDarts()">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
   <div id="confirmNewRoundModal" class="modal-overlay" onclick="if(event.target===this) closeModal('confirmNewRoundModal')">
     <div class="modal-box">
       <h2>⚠️ Laufende Spiele erkannt</h2>
@@ -1419,12 +1435,14 @@
   </div>
 
   <div id="boardLockWaitScreen">
-    <div class="panel" style="max-width:440px; width:100%; margin:0;">
+    <div class="panel" style="max-width:460px; width:100%; margin:0;">
       <div style="font-size:2.8rem; margin-bottom:8px;">🎯</div>
       <h2 id="boardLockWaitTitle" style="margin-bottom:6px;">Board verbunden</h2>
       <p id="boardLockWaitText" style="color:var(--text-muted); font-size:0.94rem;">Warte auf das nächste Spiel an diesem Board…</p>
-      <div style="margin-top:16px;">
+      <div id="boardLockNextMatchBox" style="display:none; margin-top:14px; padding:12px 14px; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm); text-align:left; font-size:0.88rem;"></div>
+      <div style="margin-top:16px; display:flex; flex-direction:column; align-items:center; gap:10px;">
         <span class="status-pill done">● Live-Sync aktiv • Board-Modus</span>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="location.reload()" title="Verbindung und Anzeige neu laden">↻ Board neu laden</button>
       </div>
     </div>
   </div>
@@ -1432,7 +1450,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.9';
+    const APP_VERSION = 'v5.0';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2979,6 +2997,7 @@
           document.getElementById('boardLockWaitTitle').textContent = `Board ${liveSyncTargetBoard} – Fertig`;
           document.getElementById('boardLockWaitText').textContent = 'Ergebnis gespeichert! Warte auf das nächste Spiel an diesem Board…';
           waitEl.classList.add('active');
+          updateBoardLockWaitNextMatch();
         }
         saveState();
         return;
@@ -3048,7 +3067,8 @@
       if (!scorerDartBuffer.length) return;
       const total = scorerDartBuffer.reduce((s, d) => s + d.value, 0);
       const dartsDetail = scorerDartBuffer.map(d => d.label).join(' · ');
-      scorerDartBuffer = []; setScorerMult(1); submitScorerPoints(total, dartsDetail); updateScorerDartDisplay();
+      const usedCount = scorerDartBuffer.length;
+      scorerDartBuffer = []; setScorerMult(1); submitScorerPoints(total, dartsDetail, usedCount); updateScorerDartDisplay();
     }
 
     function updateScorerDartDisplay() {
@@ -3205,7 +3225,40 @@
     function scorerClearInput() { scorerInputStr = ''; document.getElementById('scorerInputValue').textContent = '0'; updateCurrentVisitLiveText(); }
     function scorerConfirmInput() { submitScorerPoints(scorerInputStr === '' ? 0 : parseInt(scorerInputStr, 10)); }
 
-    function submitScorerPoints(points, dartsDetail = '') {
+    let pendingCheckoutCall = null;
+
+    function confirmCheckoutDarts(dartsCount) {
+      closeModal('checkoutDartsModal');
+      if (!pendingCheckoutCall) return;
+      const call = pendingCheckoutCall;
+      pendingCheckoutCall = null;
+      submitScorerPoints(call.points, call.dartsDetail, dartsCount);
+    }
+
+    function cancelCheckoutDarts() {
+      closeModal('checkoutDartsModal');
+      pendingCheckoutCall = null;
+    }
+
+    function updateBoardLockWaitNextMatch() {
+      const box = document.getElementById('boardLockNextMatchBox');
+      if (!box || !liveSyncTargetBoard) return;
+      const upcoming = (state.matches || [])
+        .filter(m => m.board === liveSyncTargetBoard && !isMatchDone(m) && (m.wave || 1) >= (state.currentWave || 1))
+        .sort((a, b) => (a.wave || 1) - (b.wave || 1));
+      if (!upcoming.length) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      const next = upcoming[0];
+      const names = (next.playerIds || []).map(id => getPlayerById(id)?.name || '?');
+      const isCurrent = (next.wave || 1) === (state.currentWave || 1);
+      box.style.display = 'block';
+      box.innerHTML = `<div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:var(--green); margin-bottom:4px;">${isCurrent ? 'Nächstes offenes Spiel' : `Vorgemerkt für Durchgang ${next.wave}`}</div><div><strong>${names.map(n => escapeHtml(n)).join(' vs. ')}</strong></div>`;
+    }
+
+    function submitScorerPoints(points, dartsDetail = '', dartsUsed = null) {
       const m = state.matches.find(x => x.id === activeScorerMatchId);
       if (!m || isNaN(points) || points < 0 || points > 180 || IMPOSSIBLE.has(points)) return showToast(`Ungültig: ${points}`);
       const live = getMatchLiveData(m);
@@ -3213,11 +3266,22 @@
       const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
       const currentIdx = live.activeIdx, pid = m.playerIds[currentIdx], pd = live.scores[pid], pObj = getPlayerById(pid), wasNachwurf = live.nachwurfActive;
 
+      const newRemCheck = pd.remaining - points;
+      const isCheckoutCheck = newRemCheck === 0;
+      if (isCheckoutCheck && dartsUsed === null && !dartsDetail) {
+        pendingCheckoutCall = { points, dartsDetail };
+        const sub = document.getElementById('checkoutDartsSub');
+        if (sub) sub.textContent = `${pObj?.name || 'Spieler'} checkt ${points} aus! Wie viele Darts wurden benötigt?`;
+        document.getElementById('checkoutDartsModal').classList.add('open');
+        return;
+      }
+
       live.undoStack.push(JSON.parse(JSON.stringify({ activeIdx: live.activeIdx, lastAction: live.lastAction, scores: live.scores, throwLogLen: live.throwLog.length, nachwurfActive: live.nachwurfActive, nachwurfRemaining: live.nachwurfRemaining, legFinished: live.legFinished, quickLegs: m.quickLegs || null })));
 
       const newRem = pd.remaining - points;
       const bust = newRem < 0 || ((live.outMode === 'double' || live.outMode === 'master') && newRem === 1);
-      pd.darts += 3;
+      const usedDarts = dartsUsed !== null ? dartsUsed : 3;
+      pd.darts += usedDarts;
       if (bust) { pd.last = 'BUST'; live.lastAction = `${pObj?.name}: BUST`; showToast('BUST!'); }
       else { pd.remaining = newRem; pd.scored += points; pd.last = String(points); live.lastAction = `${pObj?.name}: ${points} (Rest ${newRem})`; }
 
@@ -3895,6 +3959,7 @@
                   ? 'Aktuelles Spiel ist fertig. Warte auf das nächste Spiel an diesem Board…'
                   : 'Aktuell kein offenes Spiel an diesem Board. Warte auf Zuteilung…';
                 waitEl.classList.add('active');
+                updateBoardLockWaitNextMatch();
               }
             }
           }
