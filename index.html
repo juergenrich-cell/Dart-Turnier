@@ -652,10 +652,14 @@
         user-select: none;
         touch-action: none;
         padding: 8px 12px;
+        position: static;
+        box-shadow: none;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating.is-leg-finished .scorer-topbar {
         position: sticky;
         top: -12px;
         z-index: 10;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
       }
       body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-topbar.is-dragging {
         cursor: grabbing;
@@ -858,7 +862,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.18</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.19</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
         <span class="status-pill free" id="headerViewerCountBadge" style="display:none; margin-left:4px;" title="Aktive Zuschauer (Nur-Lesen-Tabs in den letzten 2 Minuten)">👁️ 0 Zuschauer</span>
@@ -1555,7 +1559,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.18';
+    const APP_VERSION = 'v5.19';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -3780,6 +3784,8 @@
       const live = getMatchLiveData(m);
       const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
       document.getElementById('scorerBoardTitle').textContent = `Board ${m.board} – Aufnahme ${getLegAufnahmeNum(m, live)}`;
+      const scorerOverlayEl = document.getElementById('boardScorerOverlay');
+      if (scorerOverlayEl) scorerOverlayEl.classList.toggle('is-leg-finished', Boolean(live.legFinished));
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
       const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
       const scoliaBtnEl = document.getElementById('scoliaBarToggleBtn');
