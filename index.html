@@ -566,6 +566,11 @@
     .dart-seg.hit-flash { animation: dartHitFlash 1.4s ease-out; }
     .spec-hit-banner { width: 100%; text-align: center; padding: 8px 12px; border-radius: 999px; background: var(--bg-surface-2); border: 1px solid var(--border); font-size: 0.86rem; font-weight: 800; color: var(--text-muted); }
     .spec-hit-banner.has-hit { background: var(--green-glow); border-color: var(--green); color: var(--green); }
+    .spec-rest-box { width: 100%; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
+    .spec-rest-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .spec-rest-value { font-size: 1.55rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--green); line-height: 1.15; }
+    .spec-rest-preview { font-size: 0.8rem; font-weight: 700; color: var(--amber); }
+    .spec-rest-preview.is-bust { color: var(--red); }
     .modal-box h2 { font-size: 1.45rem; margin-bottom: 8px; }
     .modal-box p { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 18px; }
     .podium-row { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 8px; font-weight: 700; background: var(--bg-base); border: 1px solid var(--border); }
@@ -848,7 +853,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.15</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.16</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1534,7 +1539,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.15';
+    const APP_VERSION = 'v5.16';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -4248,7 +4253,7 @@
             ${renderLivesVisual(p.scratches)}
           </div>
           <div style="text-align:right; font-variant-numeric:tabular-nums;">
-            <div style="font-size:1.35rem; font-weight:900; color:${s.remaining === 0 ? 'var(--green)' : 'var(--text-main)'};">Rest ${s.remaining}</div>
+            <div style="font-size:1.35rem; font-weight:900; color:${s.remaining === 0 ? 'var(--green)' : (isThrowing ? 'var(--amber)' : 'var(--text-main)')};">Rest ${s.remaining}</div>
             <div style="font-size:0.75rem; color:var(--text-muted);">Avg ${avg} • Letzte: ${escapeHtml(s.last)}</div>
           </div>
         </div>`;
@@ -4264,10 +4269,41 @@
           </div>`
         : `<div style="margin-top:10px; padding:12px; text-align:center; color:var(--text-muted); font-size:0.84rem; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm);">Noch keine Würfe erfasst. Im <strong>Einzeldart-Modus</strong> oder per <strong>Scolia</strong> blinkt das getroffene Segment automatisch auf.</div>`;
 
+      const activePid = live && !live.legFinished && !done ? m.playerIds[live.activeIdx] : null;
+      const activePlayer = activePid ? getPlayerById(activePid) : null;
+      const activeScoreObj = activePid ? live?.scores?.[activePid] : null;
+      const activeRem = activeScoreObj ? activeScoreObj.remaining : null;
+      const pendingPts = Number(live?.pendingPoints || 0);
+      const outMode = live?.outMode || state.settings.outMode || 'double';
+      let previewHtml = '';
+      if (activeRem !== null && (pendingPts > 0 || live?.currentVisitText)) {
+        const nextRem = activeRem - pendingPts;
+        const isBust = pendingPts > 0 && (nextRem < 0 || ((outMode === 'double' || outMode === 'master') && nextRem === 1));
+        if (isBust) {
+          previewHtml = `<div class="spec-rest-preview is-bust">BUST bei ${escapeHtml(live.currentVisitText || (pendingPts + ' Pkt.'))}</div>`;
+        } else if (pendingPts > 0) {
+          previewHtml = `<div class="spec-rest-preview">${escapeHtml(live.currentVisitText || (pendingPts + ' Pkt.'))} → Rest ${nextRem}</div>`;
+        }
+      }
+      const activeCo = (outMode === 'double' && activeRem !== null && typeof CO !== 'undefined' && CO[activeRem]) ? `CO: ${CO[activeRem]}` : '';
+
+      const restBoxHtml = activePlayer && activeRem !== null
+        ? `<div class="spec-rest-box">
+            <span class="spec-rest-label">Aktuell am Wurf</span>
+            <span class="spec-rest-value">${escapeHtml(activePlayer.name)} · Rest ${activeRem}</span>
+            ${previewHtml}
+            ${activeCo ? `<span style="font-size:0.76rem; font-weight:700; color:var(--amber);">${escapeHtml(activeCo)}</span>` : ''}
+          </div>`
+        : `<div class="spec-rest-box">
+            <span class="spec-rest-label">Status</span>
+            <span class="spec-rest-value" style="font-size:1.15rem; color:var(--text-muted);">${done ? 'Spiel beendet' : 'Wartet auf Start'}</span>
+          </div>`;
+
       if (bodyEl) {
         bodyEl.innerHTML = `<div class="spec-grid">
           <div class="spec-board-box">
             ${buildDartboardSvgHtml()}
+            ${restBoxHtml}
             <div class="spec-hit-banner${hitInfo ? ' has-hit' : ''}">${hitInfo ? `🎯 Letzter Treffer: ${escapeHtml(hitInfo.label)}` : 'Wartet auf Einzeldart / Scolia-Treffer…'}</div>
           </div>
           <div>
