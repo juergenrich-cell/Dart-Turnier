@@ -68,6 +68,7 @@
 
     /* Nur-Lesen / Zuschauer-Modus */
     body.read-only-mode .ro-hide { display: none !important; }
+    body:not(.dev-test-mode) .dev-only { display: none !important; }
     body.read-only-mode .scratch-btn { display: none !important; }
     body.read-only-mode .absent-btn { display: none !important; }
     body.read-only-mode .mp-actions { display: none !important; }
@@ -821,7 +822,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.8</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.9</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -941,6 +942,10 @@
             <label class="pro-toggle" style="grid-column: 1 / -1;">
               <input type="checkbox" id="settingSyncOnlyOnCommit" onchange="updateSettings()" />
               <span>Senden-Bremse (Live-Sync erst bei OK ↵ – stabiler bei schwachem WLAN)</span>
+            </label>
+            <label class="pro-toggle" style="grid-column: 1 / -1; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 2px;">
+              <input type="checkbox" id="settingDevTestMode" onchange="toggleDevTestMode(this.checked)" />
+              <span>🛠️ Test-Modus (Simulations-Buttons nur auf diesem Gerät anzeigen)</span>
             </label>
           </div>
 
@@ -1149,7 +1154,8 @@
             <span class="status-pill running" id="roundStatusPill" style="display:none;"></span>
           </div>
           <div class="btn-row ro-hide">
-            <button class="btn btn-amber btn-sm" onclick="simulateCurrentRound()">⚡ Runde simulieren</button>
+            <button class="btn btn-amber btn-sm dev-only" onclick="simulateCurrentWave()">⚡ Durchgang simulieren</button>
+            <button class="btn btn-amber btn-sm dev-only" onclick="simulateCurrentRound()">⚡ Runde simulieren</button>
             <button class="btn btn-primary btn-sm" onclick="drawNewRound()">Neue Runde auslosen</button>
           </div>
         </div>
@@ -1168,7 +1174,8 @@
             <button class="btn btn-secondary btn-sm" onclick="setBoardFilter('all')">Alle</button>
             <button class="btn btn-secondary btn-sm" onclick="setBoardFilter('occupied')">Belegt</button>
             <button class="btn btn-secondary btn-sm" onclick="setBoardFilter('free')">Frei</button>
-            <button class="btn btn-amber btn-sm ro-hide" onclick="simulateCurrentRound()">⚡ Runde simulieren</button>
+            <button class="btn btn-amber btn-sm ro-hide dev-only" onclick="simulateCurrentWave()">⚡ Durchgang simulieren</button>
+            <button class="btn btn-amber btn-sm ro-hide dev-only" onclick="simulateCurrentRound()">⚡ Runde simulieren</button>
             <button class="btn btn-primary btn-sm" onclick="toggleTvMode()">📺 TV-Modus</button>
           </div>
         </div>
@@ -1425,7 +1432,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.8';
+    const APP_VERSION = 'v4.9';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -3621,11 +3628,21 @@
       showToast(`🎯 Schnellspiel (${startScore} • First to ${legsToWin} Legs) gestartet!`);
     }
 
-    function simulateCurrentRound() {
-      if (isReadOnlyMode) return;
-      if (!state.currentRound || !state.matches.length) return showToast('Bitte zuerst eine Runde auslosen!');
-      const openMatches = state.matches.filter(m => !isMatchDone(m));
-      if (!openMatches.length) return showToast('Alle Spiele sind bereits fertig!');
+    const DEV_TEST_MODE_KEY = 'dart_kratzer_dev_test_mode';
+
+    function applyDevTestMode(enabled) {
+      document.body.classList.toggle('dev-test-mode', Boolean(enabled));
+      const el = document.getElementById('settingDevTestMode');
+      if (el) el.checked = Boolean(enabled);
+    }
+
+    function toggleDevTestMode(enabled) {
+      try { localStorage.setItem(DEV_TEST_MODE_KEY, enabled ? '1' : '0'); } catch (e) {}
+      applyDevTestMode(enabled);
+      showToast(enabled ? '🛠️ Test-Modus aktiv (nur lokal auf diesem Gerät)' : 'Test-Modus ausgeblendet');
+    }
+
+    function simulateMatches(openMatches, label) {
       const common = [26, 30, 41, 45, 55, 60, 66, 70, 81, 85, 95, 100, 121, 140];
       openMatches.forEach(m => {
         const live = getMatchLiveData(m);
@@ -3649,13 +3666,30 @@
         });
       });
       playBoardDoneSound(false); saveState(); renderAll(); checkTournamentWinner();
-      showToast(`⚡ ${openMatches.length} Spiele simuliert!`);
+      showToast(`⚡ ${label}: ${openMatches.length} Spiele simuliert!`);
+    }
+
+    function simulateCurrentWave() {
+      if (isReadOnlyMode) return;
+      if (!state.currentRound || !state.matches.length) return showToast('Bitte zuerst eine Runde auslosen!');
+      const openMatches = getMatchesForWave(state.currentWave).filter(m => !isMatchDone(m));
+      if (!openMatches.length) return showToast(`Alle Spiele in Durchgang ${state.currentWave} sind bereits fertig!`);
+      simulateMatches(openMatches, `Durchgang ${state.currentWave}`);
+    }
+
+    function simulateCurrentRound() {
+      if (isReadOnlyMode) return;
+      if (!state.currentRound || !state.matches.length) return showToast('Bitte zuerst eine Runde auslosen!');
+      const openMatches = state.matches.filter(m => !isMatchDone(m));
+      if (!openMatches.length) return showToast('Alle Spiele sind bereits fertig!');
+      simulateMatches(openMatches, `Runde ${state.currentRound}`);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       const vBadge = document.getElementById('appVersionBadge');
       if (vBadge) vBadge.textContent = APP_VERSION;
       applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+      applyDevTestMode(localStorage.getItem(DEV_TEST_MODE_KEY) === '1');
       const params = new URLSearchParams(window.location.search);
       if (params.get('readonly') === '1' || params.get('viewer') === '1') {
         isReadOnlyMode = true;
