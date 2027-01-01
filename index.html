@@ -571,6 +571,11 @@
     .spec-rest-value { font-size: 1.55rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--green); line-height: 1.15; }
     .spec-rest-preview { font-size: 0.8rem; font-weight: 700; color: var(--amber); }
     .spec-rest-preview.is-bust { color: var(--red); }
+    .spec-board-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 22px; background: var(--bg-base); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .spec-switch-btn { display: inline-flex; align-items: center; gap: 5px; background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-muted); padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+    .spec-switch-btn:hover { color: var(--text-main); border-color: var(--green); }
+    .spec-switch-btn.active { background: var(--green); color: var(--green-text-on); border-color: var(--green); }
+    .spec-switch-btn.done:not(.active) { border-color: rgba(129, 201, 149, 0.55); color: var(--green); }
     .modal-box h2 { font-size: 1.45rem; margin-bottom: 8px; }
     .modal-box p { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 18px; }
     .podium-row { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 8px; font-weight: 700; background: var(--bg-base); border: 1px solid var(--border); }
@@ -853,9 +858,10 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.16</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.18</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
+        <span class="status-pill free" id="headerViewerCountBadge" style="display:none; margin-left:4px;" title="Aktive Zuschauer (Nur-Lesen-Tabs in den letzten 2 Minuten)">👁️ 0 Zuschauer</span>
       </div>
 
       <div class="header-right">
@@ -1099,6 +1105,15 @@
             <div id="liveSyncInfoBox" style="display:none; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; font-size:0.82rem;">
               <div style="color:var(--text-muted); margin-bottom:2px;">Aktive Turnier-ID:</div>
               <div style="font-weight:800; font-family:monospace; word-break:break-all; color:var(--green);" id="liveSyncIdDisplay">–</div>
+              <div id="liveSyncViewerBox" style="margin-top:6px; display:none; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                <span>Aktive Zuschauer: <strong id="liveSyncViewerCountText" style="color:var(--green);">0</strong></span>
+                <div class="btn-row dev-only" style="gap:4px;">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="simulateViewers(20)" style="padding:2px 8px; font-size:0.72rem;">+20 Test</button>
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="simulateViewers(60)" style="padding:2px 8px; font-size:0.72rem;">+60 Test</button>
+                  <button class="btn btn-amber btn-sm" type="button" onclick="simulateViewers(80)" style="padding:2px 8px; font-size:0.72rem;">+80 Test</button>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="clearSimulatedViewers()" style="padding:2px 8px; font-size:0.72rem;">↺ Clear</button>
+                </div>
+              </div>
               <div id="liveSyncTrafficBox" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
                 <div style="display:flex; flex-wrap:wrap; gap:10px; font-variant-numeric:tabular-nums;">
                   <span>↑ Gesendet: <strong id="trafficSentDisplay" style="color:var(--blue);">0.0 kB</strong></span>
@@ -1463,6 +1478,7 @@
         <h2 id="spectatorModalTitle" style="margin:0; font-size:1.25rem;">👁️ Live-Zuschaueransicht</h2>
         <button class="scorer-close-x" type="button" onclick="closeSpectatorModal()" title="Schließen">✕</button>
       </div>
+      <div id="spectatorBoardSwitcher" class="spec-board-switcher" style="display:none;"></div>
       <div id="spectatorModalBody" class="rules-modal-body"></div>
       <div class="rules-modal-footer" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
         <span id="spectatorSyncHint" style="font-size:0.78rem; color:var(--text-muted);">Nur Lesen • Live-Sync aktiv</span>
@@ -1539,7 +1555,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.16';
+    const APP_VERSION = 'v5.18';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -3887,6 +3903,46 @@
     let liveSyncActive = false, liveSyncTournamentId = null, liveSyncTargetBoard = null, currentQrBoardNum = null, currentQrIsViewer = false;
     const FIREBASE_CONFIG_KEY = 'dart_kratzer_firebase_config';
     let boardPresenceMap = {};
+    let viewerPresenceMap = {};
+    const VIEWER_TIMEOUT_MS = 120000;
+
+    function getActiveViewerCount() {
+      const now = Date.now();
+      let count = 0;
+      for (const [, ts] of Object.entries(viewerPresenceMap || {})) {
+        const t = Number(ts || 0);
+        if (t > 0 && (now - t) < VIEWER_TIMEOUT_MS) count += 1;
+      }
+      return count;
+    }
+
+    function updateViewerCountUI() {
+      const count = getActiveViewerCount();
+      const hBadge = document.getElementById('headerViewerCountBadge');
+      const box = document.getElementById('liveSyncViewerBox');
+      const txt = document.getElementById('liveSyncViewerCountText');
+      const show = liveSyncActive && !isReadOnlyMode && !liveSyncTargetBoard;
+      if (hBadge) {
+        hBadge.style.display = show ? 'inline-flex' : 'none';
+        hBadge.textContent = `👁️ ${count} Zuschauer`;
+        hBadge.className = 'status-pill ' + (count >= 75 ? 'help' : (count >= 45 ? 'running' : 'done'));
+      }
+      if (box) box.style.display = show ? 'flex' : 'none';
+      if (txt) {
+        txt.textContent = String(count);
+        txt.style.color = count >= 75 ? 'var(--red)' : (count >= 45 ? 'var(--amber)' : 'var(--green)');
+      }
+    }
+
+    function simulateViewers(num) {
+      if (!liveSyncActive || !liveSyncTournamentId) return showToast('Bitte zuerst Live-Sync starten.');
+      if (typeof window._simulateViewersInternal === 'function') window._simulateViewersInternal(num);
+    }
+
+    function clearSimulatedViewers() {
+      if (!liveSyncActive || !liveSyncTournamentId) return;
+      if (typeof window._clearSimulatedViewersInternal === 'function') window._clearSimulatedViewersInternal();
+    }
     let syncTraffic = { sentBytes: 0, recvBytes: 0, sentCount: 0, recvCount: 0, lastBytes: 0, lastDir: '' };
 
     function getByteSize(str) {
@@ -4044,6 +4100,7 @@
         if (infoBox) infoBox.style.display = 'none';
         if (headerBadge) headerBadge.style.display = 'none';
       }
+      updateViewerCountUI();
     }
 
     function copyLiveSyncLink(boardNum) {
@@ -4172,6 +4229,13 @@
 
     let spectatorPollTimer = null;
 
+    function switchSpectatorMatch(matchId) {
+      if (!matchId || matchId === activeSpectatorMatchId) return;
+      activeSpectatorMatchId = matchId;
+      lastSpectatorHitKey = '';
+      renderSpectatorModal(true);
+    }
+
     function openSpectatorModal(matchId) {
       activeSpectatorMatchId = matchId;
       lastSpectatorHitKey = '';
@@ -4233,6 +4297,23 @@
 
       const titleEl = document.getElementById('spectatorModalTitle');
       if (titleEl) titleEl.textContent = `👁️ Board ${m.board} • Runde ${state.currentRound} • D${m.wave || 1}`;
+
+      const switcherEl = document.getElementById('spectatorBoardSwitcher');
+      if (switcherEl) {
+        const waveMatches = getMatchesForWave(m.wave || state.currentWave).sort((a, b) => a.board - b.board);
+        if (waveMatches.length > 1) {
+          switcherEl.style.display = 'flex';
+          switcherEl.innerHTML = waveMatches.map(wm => {
+            const isAct = wm.id === m.id;
+            const wmDone = isMatchDone(wm);
+            const dot = wmDone ? '✓' : (wm.helpNeeded ? '🙋' : '●');
+            return `<button type="button" class="spec-switch-btn${isAct ? ' active' : ''}${wmDone ? ' done' : ''}" onclick="switchSpectatorMatch('${wm.id}')" title="Zu Board ${wm.board} wechseln">${dot} Board ${wm.board}</button>`;
+          }).join('');
+        } else {
+          switcherEl.style.display = 'none';
+          switcherEl.innerHTML = '';
+        }
+      }
 
       const hitInfo = parseLatestDartToken(live);
       const hitKey = hitInfo ? (hitInfo.key || `${hitInfo.label}_${(live?.throwLog?.length || 0)}_${live?.currentVisitText || ''}`) : '';
@@ -4435,7 +4516,8 @@
 
     const appId = 'default-app-id';
     let db = null, auth = null, currentUser = null;
-    let unsubscribeSnapshot = null, unsubscribeBoards = null, unsubscribePresence = null, presenceTimer = null, isApplyingRemote = false;
+    let unsubscribeSnapshot = null, unsubscribeBoards = null, unsubscribePresence = null, unsubscribeViewers = null, presenceTimer = null, viewerTimer = null, viewerCleanupTimer = null, isApplyingRemote = false;
+    const myViewerSessionId = 'v_' + Math.random().toString(36).slice(2, 10);
 
     async function ensureFirebase() {
       if (db && currentUser) return true;
@@ -4469,6 +4551,7 @@
     function getBoardDocRef(tid, boardNum) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid, 'boards', 'board_' + boardNum); }
     function getBoardsColRef(tid) { return collection(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid, 'boards'); }
     function getPresenceDocRef(tid) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid + '_presence'); }
+    function getViewersDocRef(tid) { return doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', tid + '_viewers'); }
 
     function stripLiveScoringForMainDoc(localState) {
       return {
@@ -4493,6 +4576,46 @@
         await setDoc(getPresenceDocRef(tid), { [String(boardNum)]: 0 }, { merge: true });
       } catch (e) {}
     }
+
+    async function sendViewerHeartbeat(tid) {
+      if (!isReadOnlyMode || !tid || !db || !currentUser) return;
+      try {
+        await setDoc(getViewersDocRef(tid), { [myViewerSessionId]: Date.now() }, { merge: true });
+      } catch (e) {}
+    }
+
+    async function clearViewerHeartbeat(tid) {
+      if (!isReadOnlyMode || !tid || !db || !currentUser) return;
+      try {
+        await setDoc(getViewersDocRef(tid), { [myViewerSessionId]: 0 }, { merge: true });
+      } catch (e) {}
+    }
+
+    window._simulateViewersInternal = async (num) => {
+      if (!liveSyncActive || !liveSyncTournamentId || !db || !currentUser) return;
+      const now = Date.now();
+      const batch = {};
+      for (let i = 1; i <= num; i++) {
+        batch['sim_' + i + '_' + Math.random().toString(36).slice(2, 6)] = now;
+      }
+      try {
+        await setDoc(getViewersDocRef(liveSyncTournamentId), batch, { merge: true });
+        showToast(`👁️ ${num} simulierte Zuschauer hinzugefügt`);
+      } catch (e) { showToast('Simulation fehlgeschlagen'); }
+    };
+
+    window._clearSimulatedViewersInternal = async () => {
+      if (!liveSyncActive || !liveSyncTournamentId || !db || !currentUser) return;
+      const updates = {};
+      for (const key of Object.keys(viewerPresenceMap || {})) {
+        if (key.startsWith('sim_')) updates[key] = 0;
+      }
+      if (!Object.keys(updates).length) return showToast('Keine simulierten Zuschauer vorhanden.');
+      try {
+        await setDoc(getViewersDocRef(liveSyncTournamentId), updates, { merge: true });
+        showToast('Simulierte Zuschauer entfernt');
+      } catch (e) {}
+    };
 
     window._pushBoardState = async (boardNum) => {
       if (isReadOnlyMode || !liveSyncActive || !liveSyncTournamentId || !db || !currentUser || isApplyingRemote) return;
@@ -4530,7 +4653,10 @@
       if (unsubscribeSnapshot) unsubscribeSnapshot();
       if (unsubscribeBoards) unsubscribeBoards();
       if (unsubscribePresence) unsubscribePresence();
+      if (unsubscribeViewers) unsubscribeViewers();
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      if (viewerTimer) { clearInterval(viewerTimer); viewerTimer = null; }
+      if (viewerCleanupTimer) { clearInterval(viewerCleanupTimer); viewerCleanupTimer = null; }
       liveSyncTournamentId = tid;
       liveSyncTargetBoard = (!readonly && boardNum) ? parseInt(boardNum, 10) : null;
       liveSyncActive = true;
@@ -4558,6 +4684,17 @@
         renderCurrentRound();
         renderAllBoardsView();
       });
+
+      if (readonly) {
+        sendViewerHeartbeat(tid);
+        viewerTimer = setInterval(() => sendViewerHeartbeat(tid), 50000);
+      } else if (!liveSyncTargetBoard) {
+        unsubscribeViewers = onSnapshot(getViewersDocRef(tid), (snap) => {
+          viewerPresenceMap = snap.exists() ? (snap.data() || {}) : {};
+          updateViewerCountUI();
+        });
+        viewerCleanupTimer = setInterval(() => updateViewerCountUI(), 30000);
+      }
 
       const applyBoardDoc = (data) => {
         if (!data || !data.matchId || !data.liveScoring) return;
@@ -4635,8 +4772,11 @@
         if (unsubscribeSnapshot) unsubscribeSnapshot();
         if (unsubscribeBoards) unsubscribeBoards();
         if (unsubscribePresence) unsubscribePresence();
+        if (unsubscribeViewers) unsubscribeViewers();
         if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
-        unsubscribeSnapshot = null; unsubscribeBoards = null; unsubscribePresence = null; boardPresenceMap = {};
+        if (viewerTimer) { clearInterval(viewerTimer); viewerTimer = null; }
+        if (viewerCleanupTimer) { clearInterval(viewerCleanupTimer); viewerCleanupTimer = null; }
+        unsubscribeSnapshot = null; unsubscribeBoards = null; unsubscribePresence = null; unsubscribeViewers = null; boardPresenceMap = {}; viewerPresenceMap = {};
         liveSyncActive = false; liveSyncTournamentId = null; liveSyncTargetBoard = null;
         updateLiveSyncUI(); renderAll(); showToast('Live-Sync getrennt.'); return;
       }
@@ -4647,6 +4787,9 @@
     const handleBoardLeave = () => {
       if (liveSyncActive && liveSyncTargetBoard && liveSyncTournamentId && !isReadOnlyMode) {
         clearBoardHeartbeat(liveSyncTournamentId, liveSyncTargetBoard);
+      }
+      if (liveSyncActive && isReadOnlyMode && liveSyncTournamentId) {
+        clearViewerHeartbeat(liveSyncTournamentId);
       }
     };
     window.addEventListener('pagehide', handleBoardLeave);
