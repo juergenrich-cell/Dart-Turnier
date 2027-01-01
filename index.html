@@ -777,7 +777,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.5</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.6</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1379,7 +1379,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.5';
+    const APP_VERSION = 'v4.6';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -1771,10 +1771,20 @@
     function updateImportPreviewUI() {
       const cands = getCandidatesFromPendingImport();
       const existing = new Set(state.players.map(p => p.name.toLowerCase()));
-      const seen = new Set(); let newCount = 0;
+      const seenAll = new Set();
+      let newCount = 0;
+      cands.forEach(n => {
+        const key = n.toLowerCase();
+        if (!existing.has(key) && !seenAll.has(key)) {
+          newCount++;
+          seenAll.add(key);
+        }
+      });
+      const seenPreview = new Set();
       document.getElementById('importSampleList').innerHTML = cands.slice(0, 18).map(n => {
-        const isDup = existing.has(n.toLowerCase()) || seen.has(n.toLowerCase());
-        if (!isDup) { newCount++; seen.add(n.toLowerCase()); }
+        const key = n.toLowerCase();
+        const isDup = existing.has(key) || seenPreview.has(key);
+        if (!isDup) seenPreview.add(key);
         return `<span class="import-sample-chip ${isDup ? 'dup' : ''}">${escapeHtml(n)}</span>`;
       }).join('');
       const willAdd = Math.min(newCount, Math.max(0, MAX_PLAYERS - state.players.length));
