@@ -483,6 +483,9 @@
     .lives-wrap { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
     .life-pill { width: 14px; height: 6px; border-radius: 999px; background: var(--bg-surface-2); border: 1px solid var(--border); display: inline-block; }
     .life-pill.alive { background: var(--green); border-color: var(--green); }
+    .life-pill.alive.swimming { background: var(--amber); border-color: var(--amber); }
+    .mp-swim-badge { font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(253, 214, 99, 0.45); }
+    .match-player.is-swimming { border-color: rgba(253, 214, 99, 0.55); }
     .lives-text { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
 
     .scratch-btn, .absent-btn {
@@ -824,7 +827,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.3</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.4</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -948,6 +951,10 @@
             <label class="pro-toggle" style="grid-column: 1 / -1;">
               <input type="checkbox" id="settingShowScolia" onchange="updateSettings()" />
               <span>📷 Scolia-Button im Rechner anzeigen</span>
+            </label>
+            <label class="pro-toggle" style="grid-column: 1 / -1;">
+              <input type="checkbox" id="settingShowSwimming" checked onchange="updateSettings()" />
+              <span>🌊 Schwimmen anzeigen (letztes Leben farblich hervorheben)</span>
             </label>
             <label class="pro-toggle" style="grid-column: 1 / -1; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 2px;">
               <input type="checkbox" id="settingDevTestMode" onchange="toggleDevTestMode(this.checked)" />
@@ -1198,6 +1205,7 @@
             <input type="text" id="rankSearch" placeholder="Spieler suchen..." style="width:200px; padding:6px 12px;" oninput="renderRanking()" />
             <button class="btn btn-secondary btn-sm" onclick="setRankFilter('all')">Alle</button>
             <button class="btn btn-secondary btn-sm" onclick="setRankFilter('active')">Aktiv</button>
+            <button class="btn btn-amber btn-sm" onclick="setRankFilter('swimming')">🌊 Schwimmt</button>
             <button class="btn btn-secondary btn-sm" onclick="setRankFilter('eliminated')">Ausgeschieden</button>
           </div>
         </div>
@@ -1458,7 +1466,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.3';
+    const APP_VERSION = 'v5.4';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -1477,6 +1485,7 @@
         nachwurfEnabled: true,
         syncOnlyOnCommit: false,
         showScolia: false,
+        showSwimming: true,
         tournamentMode: 'single'
       },
       players: [],
@@ -1547,6 +1556,7 @@
                 nachwurfEnabled: parsed.settings?.nachwurfEnabled ?? true,
                 syncOnlyOnCommit: Boolean(parsed.settings?.syncOnlyOnCommit),
                 showScolia: Boolean(parsed.settings?.showScolia),
+                showSwimming: parsed.settings?.showSwimming !== false,
                 tournamentMode: parsed.settings?.tournamentMode ?? 'single'
               },
               players: Array.isArray(parsed.players) ? parsed.players : [],
@@ -1649,6 +1659,8 @@
       if (syncCommitEl) syncCommitEl.checked = Boolean(state.settings.syncOnlyOnCommit);
       const showScoliaEl = document.getElementById('settingShowScolia');
       if (showScoliaEl) showScoliaEl.checked = Boolean(state.settings.showScolia);
+      const showSwimEl = document.getElementById('settingShowSwimming');
+      if (showSwimEl) showSwimEl.checked = state.settings.showSwimming !== false;
     }
 
     function updateSettings() {
@@ -1673,6 +1685,7 @@
       state.settings.nachwurfEnabled = Boolean(document.getElementById('settingNachwurfEnabled').checked);
       state.settings.syncOnlyOnCommit = Boolean(document.getElementById('settingSyncOnlyOnCommit')?.checked);
       state.settings.showScolia = Boolean(document.getElementById('settingShowScolia')?.checked);
+      state.settings.showSwimming = Boolean(document.getElementById('settingShowSwimming')?.checked);
       document.getElementById('settingBoards').value = boards;
 
       state.matches.forEach(m => {
@@ -2167,11 +2180,22 @@
       });
     }
 
+    function isPlayerSwimming(scratches) {
+      if (state.settings.showSwimming === false) return false;
+      const alive = state.settings.maxLives - scratches;
+      return alive === 1;
+    }
+
     function renderLivesVisual(scratches) {
       const max = state.settings.maxLives, alive = Math.max(0, max - scratches);
+      const swim = isPlayerSwimming(scratches);
       let pills = '';
-      for (let i = 0; i < max; i++) pills += `<span class="life-pill ${i < alive ? 'alive' : ''}"></span>`;
-      return `<div class="lives-wrap">${pills}<span class="lives-text">${alive}/${max}</span></div>`;
+      for (let i = 0; i < max; i++) {
+        const cls = i < alive ? (swim ? 'alive swimming' : 'alive') : '';
+        pills += `<span class="life-pill ${cls}"></span>`;
+      }
+      const textStyle = swim ? ' style="color:var(--amber);"' : '';
+      return `<div class="lives-wrap">${pills}<span class="lives-text"${textStyle}>${alive}/${max}</span></div>`;
     }
 
     function renderWaveBarHtml() {
@@ -2424,15 +2448,18 @@
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
                 const statusBadge = buildPlayerStatusBadge(m, live, pid, isThrowing, done, isAbsent);
                 const rowClasses = ['match-player'];
+                const isSwim = !m.isQuickMatch && isPlayerSwimming(p.scratches);
+                const swimBadge = isSwim ? '<span class="mp-swim-badge">🌊 Schwimmt</span>' : '';
                 if (isScratched) rowClasses.push('scratched');
                 if (isAbsent) rowClasses.push('is-absent');
+                if (isSwim && !isScratched && !isAbsent) rowClasses.push('is-swimming');
                 if (isNachwurfTurn) rowClasses.push('is-nachwurf-turn');
                 else if (isThrowing) rowClasses.push('is-throwing');
                 else if (isCheckedOut) rowClasses.push('is-checked-out');
                 return `
                   <div class="${rowClasses.join(' ')}">
                     <div style="min-width:0; flex:1;">
-                      <div class="mp-name${isElim || isAbsent ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>
+                      <div class="mp-name${isElim || isAbsent ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${swimBadge}${statusBadge}</div>
                       ${liveVisitHtml}
                       ${legsInfo}
                     </div>
@@ -2515,13 +2542,16 @@
                 if (isThrowing && live.currentVisitText) liveVisitHtml = `<div class="mp-live-visit">Aktuell: ${escapeHtml(live.currentVisitText)}</div>`;
                 const legsInfo = m.isQuickMatch ? `<div class="lives-text" style="margin-left:0; margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : renderLivesVisual(p.scratches);
                 const statusBadge = buildPlayerStatusBadge(m, live, pid, isThrowing, done, isAbsent);
+                const isSwim = !m.isQuickMatch && isPlayerSwimming(p.scratches);
+                const swimBadge = isSwim ? '<span class="mp-swim-badge">🌊 Schwimmt</span>' : '';
                 const rowClasses = ['match-player'];
                 if (isScratched) rowClasses.push('scratched');
                 if (isAbsent) rowClasses.push('is-absent');
+                if (isSwim && !isScratched && !isAbsent) rowClasses.push('is-swimming');
                 if (isNachwurfTurn) rowClasses.push('is-nachwurf-turn');
                 else if (isThrowing) rowClasses.push('is-throwing');
                 else if (isCheckedOut) rowClasses.push('is-checked-out');
-                return `<div class="${rowClasses.join(' ')}"><div><div class="mp-name${isAbsent ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${statusBadge}</div>${liveVisitHtml}${legsInfo}</div></div>`;
+                return `<div class="${rowClasses.join(' ')}"><div><div class="mp-name${isAbsent ? ' eliminated-text' : ''}">${rankBadge}${escapeHtml(p.name)}${remPill}${swimBadge}${statusBadge}</div>${liveVisitHtml}${legsInfo}</div></div>`;
               }).join('')}
             </div>
             <div class="tv-board-footer tv-controls-hide">
@@ -2564,12 +2594,15 @@
       const sorted = getSortedRanking();
       const filtered = sorted.filter(p => {
         const active = p.scratches < state.settings.maxLives;
+        const swim = isPlayerSwimming(p.scratches);
         if (rankFilter === 'active' && !active) return false;
+        if (rankFilter === 'swimming' && !swim) return false;
         if (rankFilter === 'eliminated' && active) return false;
         return !q || p.name.toLowerCase().includes(q);
       });
       tbody.innerHTML = filtered.length ? filtered.map(p => {
         const elim = p.scratches >= state.settings.maxLives;
+        const swim = isPlayerSwimming(p.scratches);
         let matchBadge = '<span style="color:var(--text-muted); font-size:0.84rem;">–</span>';
         if (state.currentRound > 0 && state.matches.length) {
           const m = state.matches.find(x => x.playerIds.includes(p.id));
@@ -2581,7 +2614,7 @@
             matchBadge = `<span class="status-pill ${pillClass}" style="cursor:pointer;" onclick="setCurrentWave(${w}); switchTab('round');" title="Zu Durchgang ${w}, Board ${m.board} springen">${label}</span>`;
           }
         }
-        return `<tr class="${elim?'row-eliminated':''}"><td><strong>#${sorted.indexOf(p)+1}</strong></td><td><strong>${escapeHtml(p.name)}</strong></td><td>${matchBadge}</td><td><span class="status-pill ${elim?'waiting':'done'}">${elim?'Ausgeschieden':'Aktiv'}</span></td><td>${renderLivesVisual(p.scratches)}</td><td>${p.scratches}</td></tr>`;
+        return `<tr class="${elim?'row-eliminated':''}"><td><strong>#${sorted.indexOf(p)+1}</strong></td><td><strong>${escapeHtml(p.name)}</strong></td><td>${matchBadge}</td><td><span class="status-pill ${elim?'waiting':(swim?'running':'done')}">${elim?'Ausgeschieden':(swim?'🌊 Schwimmt':'Aktiv')}</span></td><td>${renderLivesVisual(p.scratches)}</td><td>${p.scratches}</td></tr>`;
       }).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Keine Spieler gefunden.</td></tr>';
     }
 
