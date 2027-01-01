@@ -476,6 +476,8 @@
     .mp-nachwurf-badge { background: var(--amber-glow); color: var(--amber); }
     .mp-done-badge { background: var(--bg-surface-2); color: var(--text-muted); }
     .mp-absent-badge { background: var(--red-glow); color: var(--red); }
+    .status-pill.ready { background: var(--green-glow); color: var(--green); border-color: rgba(129, 201, 149, 0.55); }
+    .status-pill.help { background: var(--red-glow); color: var(--red); border-color: rgba(242, 139, 130, 0.55); animation: boardAlertPulse 1.4s ease-in-out infinite; }
 
     /* Leben-Anzeige (Pills) */
     .lives-wrap { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
@@ -822,7 +824,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.0</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.2</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1262,6 +1264,8 @@
       </div>
       <div class="scorer-topbar-right">
         <button class="btn btn-secondary btn-sm" type="button" id="scorerFloatToggleBtn" onclick="toggleScorerFloating()" title="Zwischen schwebendem Fenster und Vollbild wechseln">🗖 Vollbild</button>
+        <button class="btn btn-secondary btn-sm" type="button" id="scorerReadyToggleBtn" onclick="toggleMatchReady()" title="Der Turnierleitung melden, dass alle Spieler am Board bereit sind">✓ Bereit</button>
+        <button class="btn btn-secondary btn-sm" type="button" id="scorerHelpToggleBtn" onclick="toggleMatchHelp()" title="Turnierleitung um Hilfe/Rückfrage am Board bitten">🙋 Hilfe</button>
         <button class="btn btn-secondary btn-sm" type="button" id="scorerAbsentToggleBtn" onclick="toggleScorerAbsentBtns()" title="„Fehlt“-Buttons auf den Spielerkarten ein- oder ausblenden">🚫 Fehlt</button>
         <button class="btn btn-amber btn-sm" onclick="undoScorerTurn()">↩ Undo</button>
         <button class="btn btn-secondary btn-sm" onclick="resetScorerLeg()">Leg neu starten</button>
@@ -1450,7 +1454,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.0';
+    const APP_VERSION = 'v5.2';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2358,7 +2362,16 @@
           });
         }
         const flashClass = lastFlashedBoardIds.has(m.id) ? ' board-flash' : '';
-        const statusPill = done ? '<span class="status-pill done">Fertig</span>' : isWaveActive ? '<span class="status-pill running">Aktiv</span>' : '<span class="status-pill waiting">Wartet</span>';
+        const hasThrows = Boolean(live && Array.isArray(live.throwLog) && live.throwLog.length > 0);
+        const statusPill = done
+          ? '<span class="status-pill done">Fertig</span>'
+          : m.helpNeeded
+            ? `<span class="status-pill help" style="cursor:pointer;" onclick="toggleMatchHelp('${m.id}')" title="Klicken zum Zurücksetzen">🙋 Hilfe</span>`
+            : (m.ready && !hasThrows)
+              ? `<span class="status-pill ready" style="cursor:pointer;" onclick="toggleMatchReady('${m.id}')" title="Klicken zum Zurücksetzen">✓ Bereit</span>`
+              : isWaveActive
+                ? '<span class="status-pill running">Aktiv</span>'
+                : '<span class="status-pill waiting">Wartet</span>';
         const linkBtn = (!isReadOnlyMode && liveSyncActive) ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
         const calcBtn = isReadOnlyMode ? '' : `<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button>`;
         const showActions = expandedEditBoards.has(m.id);
@@ -2366,13 +2379,15 @@
         return `
           <div class="board-card${done ? ' board-done' : ''}${flashClass}">
             <div class="board-card-header">
-              <span class="board-title"><span class="board-dot"></span>Board ${m.board}${renderBoardOnlineBadge(m.board)}</span>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; justify-content:space-between;">
+                <span class="board-title"><span class="board-dot"></span>Board ${m.board}${renderBoardOnlineBadge(m.board)}</span>
+                ${statusPill}
+              </div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${linkBtn}
                 ${calcBtn}
                 ${editBtn}
                 <span class="status-pill free">Aufnahme ${aufnahmeNum}</span>
-                ${statusPill}
               </div>
             </div>
             <div class="board-players">
@@ -2465,7 +2480,7 @@
               <span class="tv-board-num">Board ${b}${renderBoardOnlineBadge(b)}</span>
               <div style="display:flex; gap:6px; align-items:center;">
                 <span class="status-pill free">Aufnahme ${aufnahmeNum}</span>
-                <span class="status-pill ${done ? 'done' : 'running'}">${done ? 'Fertig' : 'Aktiv'}</span>
+                <span class="status-pill ${done ? 'done' : (m.helpNeeded ? 'help' : ((m.ready && !(live && live.throwLog && live.throwLog.length)) ? 'ready' : ((state.currentWave === 1 || isWaveDone(state.currentWave - 1)) ? 'running' : 'waiting')))}">${done ? 'Fertig' : (m.helpNeeded ? '🙋 Hilfe' : ((m.ready && !(live && live.throwLog && live.throwLog.length)) ? '✓ Bereit' : ((state.currentWave === 1 || isWaveDone(state.currentWave - 1)) ? 'Aktiv' : 'Wartet')))}</span>
               </div>
             </div>
             <div class="tv-board-body">
@@ -2908,6 +2923,40 @@
       renderBoardScorer();
     }
 
+    function toggleMatchReady(matchId = null) {
+      if (isReadOnlyMode) return;
+      const targetId = matchId || activeScorerMatchId;
+      const m = state.matches.find(x => x.id === targetId);
+      if (!m) return;
+      m.ready = !m.ready;
+      if (m.ready) {
+        m.helpNeeded = false;
+        showToast(`✓ Board ${m.board} als bereit gemeldet`);
+      } else {
+        showToast(`Bereit-Status für Board ${m.board} zurückgesetzt`);
+      }
+      saveState();
+      renderAll();
+      if (activeScorerMatchId === m.id) renderBoardScorer();
+    }
+
+    function toggleMatchHelp(matchId = null) {
+      if (isReadOnlyMode) return;
+      const targetId = matchId || activeScorerMatchId;
+      const m = state.matches.find(x => x.id === targetId);
+      if (!m) return;
+      m.helpNeeded = !m.helpNeeded;
+      if (m.helpNeeded) {
+        m.ready = false;
+        showToast(`🙋 Turnierleitung für Board ${m.board} angefordert`);
+      } else {
+        showToast(`Hilfe-Meldung für Board ${m.board} zurückgesetzt`);
+      }
+      saveState();
+      renderAll();
+      if (activeScorerMatchId === m.id) renderBoardScorer();
+    }
+
     function toggleScorerFloating() {
       scorerFloating = !scorerFloating;
       try { localStorage.setItem(SCORER_FLOAT_KEY, scorerFloating ? '1' : '0'); } catch (e) {}
@@ -3288,6 +3337,7 @@
       let note = bust ? 'BUST' : (newRem === 0 ? (wasNachwurf ? 'Checkout (Nachwurf)' : 'Checkout') : (wasNachwurf ? 'Nachwurf' : ''));
       live.throwLog.push({ nr: live.throwLog.length + 1, time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), playerId: pid, playerName: pObj?.name || 'Spieler', points: bust ? 0 : points, rawPoints: points, darts: dartsDetail || '', remainingAfter: pd.remaining, bust, note });
       live.currentVisitText = ''; live.pendingPoints = 0; scorerClearInput();
+      if (m.ready) m.ready = false;
 
       if (m.isQuickMatch && !bust && newRem === 0) {
         if (!m.quickLegs) m.quickLegs = {};
@@ -3397,6 +3447,18 @@
       document.getElementById('scorerBoardTitle').textContent = `Board ${m.board} – Aufnahme ${getLegAufnahmeNum(m, live)}`;
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
       const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
+      const readyToggleEl = document.getElementById('scorerReadyToggleBtn');
+      if (readyToggleEl) {
+        readyToggleEl.style.display = (m.isQuickMatch || isMatchDone(m)) ? 'none' : 'inline-flex';
+        readyToggleEl.className = m.ready ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+        readyToggleEl.textContent = m.ready ? '✓ Bereit!' : '✓ Bereit';
+      }
+      const helpToggleEl = document.getElementById('scorerHelpToggleBtn');
+      if (helpToggleEl) {
+        helpToggleEl.style.display = (m.isQuickMatch || isMatchDone(m)) ? 'none' : 'inline-flex';
+        helpToggleEl.className = m.helpNeeded ? 'btn btn-danger btn-sm' : 'btn btn-secondary btn-sm';
+        helpToggleEl.textContent = m.helpNeeded ? '🙋 Hilfe aktiv' : '🙋 Hilfe';
+      }
       const absentToggleEl = document.getElementById('scorerAbsentToggleBtn');
       if (absentToggleEl) {
         absentToggleEl.style.display = m.isQuickMatch ? 'none' : 'inline-flex';
