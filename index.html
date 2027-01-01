@@ -821,7 +821,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.7</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.8</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1255,6 +1255,7 @@
       </div>
       <div class="scorer-topbar-right">
         <button class="btn btn-secondary btn-sm" type="button" id="scorerFloatToggleBtn" onclick="toggleScorerFloating()" title="Zwischen schwebendem Fenster und Vollbild wechseln">🗖 Vollbild</button>
+        <button class="btn btn-secondary btn-sm" type="button" id="scorerAbsentToggleBtn" onclick="toggleScorerAbsentBtns()" title="„Fehlt“-Buttons auf den Spielerkarten ein- oder ausblenden">🚫 Fehlt</button>
         <button class="btn btn-amber btn-sm" onclick="undoScorerTurn()">↩ Undo</button>
         <button class="btn btn-secondary btn-sm" onclick="resetScorerLeg()">Leg neu starten</button>
         <button class="btn btn-danger btn-sm" id="scorerScratchLosersBtn" onclick="applyLastTwoScratches()">✕ Letzte 2 kratzen &amp; übernehmen</button>
@@ -1424,7 +1425,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.7';
+    const APP_VERSION = 'v4.8';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2837,7 +2838,7 @@
 
     const IMPOSSIBLE = new Set([163,166,169,172,173,175,176,178,179]);
     const CO = {170:'T20 T20 Bull',167:'T20 T19 Bull',164:'T20 T18 Bull',160:'T20 T20 D20',140:'T20 T20 D10',120:'T20 20 D20',100:'T20 D20',80:'T20 D10',60:'20 D20',40:'D20',36:'D18',32:'D16',24:'D12',20:'D10',16:'D8',8:'D4',4:'D2',2:'D1'};
-    let activeScorerMatchId = null, scorerInputStr = '', scorerMode = 'visit', scorerMult = 1, scorerDartBuffer = [];
+    let activeScorerMatchId = null, scorerInputStr = '', scorerMode = 'visit', scorerMult = 1, scorerDartBuffer = [], scorerShowAbsentBtns = false;
 
     function getMatchLiveData(m) {
       if (!m.liveScoring) {
@@ -2875,6 +2876,11 @@
         btn.textContent = scorerFloating ? '🗖 Vollbild' : '🗗 Schwebend';
         btn.title = scorerFloating ? 'Rechner im Vollbild anzeigen' : 'Rechner als frei bewegliches Fenster anzeigen';
       }
+    }
+
+    function toggleScorerAbsentBtns() {
+      scorerShowAbsentBtns = !scorerShowAbsentBtns;
+      renderBoardScorer();
     }
 
     function toggleScorerFloating() {
@@ -2936,6 +2942,7 @@
       const live = getMatchLiveData(m);
       scorerInputStr = '';
       scorerDartBuffer = [];
+      scorerShowAbsentBtns = false;
       setScorerMult(1);
       const ssEl = document.getElementById('scorerStartScore');
       const omEl = document.getElementById('scorerOutMode');
@@ -3319,6 +3326,12 @@
       document.getElementById('scorerBoardTitle').textContent = `Board ${m.board} – Aufnahme ${getLegAufnahmeNum(m, live)}`;
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
       const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
+      const absentToggleEl = document.getElementById('scorerAbsentToggleBtn');
+      if (absentToggleEl) {
+        absentToggleEl.style.display = m.isQuickMatch ? 'none' : 'inline-flex';
+        absentToggleEl.className = scorerShowAbsentBtns ? 'btn btn-amber btn-sm' : 'btn btn-secondary btn-sm';
+        absentToggleEl.textContent = scorerShowAbsentBtns ? '✓ Fehlt' : '🚫 Fehlt';
+      }
       if (scratchBtn) {
         if (m.isQuickMatch) {
           scratchBtn.style.display = 'none';
@@ -3396,7 +3409,7 @@
           badgeHtml = `<span class="scorer-status-badge throwing">🎯 AM WURF</span>`;
         }
         const legsHtml = m.isQuickMatch ? `<div style="font-size:0.78rem; font-weight:800; color:var(--green); margin-top:2px;">Legs: ${(m.quickLegs && m.quickLegs[pid]) || 0} / ${m.legsToWin || 1}</div>` : '';
-        const absentToggleBtn = m.isQuickMatch ? '' : `<button type="button" class="absent-btn${isAbsent ? ' is-absent' : ''}" style="margin-top:8px; width:auto; padding:3px 10px;" onclick="event.stopPropagation(); toggleAbsent('${m.id}', '${pid}')">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>`;
+        const absentToggleBtn = (m.isQuickMatch || (!scorerShowAbsentBtns && !isAbsent)) ? '' : `<button type="button" class="absent-btn${isAbsent ? ' is-absent' : ''}" style="margin-top:8px; width:auto; padding:3px 10px;" onclick="event.stopPropagation(); toggleAbsent('${m.id}', '${pid}')">${isAbsent ? '↩ Anwesend' : '🚫 Fehlt'}</button>`;
         return `<div class="scorer-player-card ${act?'active':''} ${extraClass}" onclick="scorerSelectPlayer(${idx})">${badgeHtml}<div class="scorer-player-name">${escapeHtml(p?.name || 'Spieler')}</div>${legsHtml}<div class="scorer-player-rem" style="${bust?'color:var(--red);':''}">${bust?'BUST':rem}</div><div class="scorer-checkout">${co}</div><div class="scorer-meta">Avg ${avg} • Letzte: ${s.last}</div>${absentToggleBtn}</div>`;
       }).join('');
 
