@@ -824,7 +824,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.2</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.3</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -944,6 +944,10 @@
             <label class="pro-toggle" style="grid-column: 1 / -1;">
               <input type="checkbox" id="settingSyncOnlyOnCommit" onchange="updateSettings()" />
               <span>Senden-Bremse (Live-Sync erst bei OK ↵ – stabiler bei schwachem WLAN)</span>
+            </label>
+            <label class="pro-toggle" style="grid-column: 1 / -1;">
+              <input type="checkbox" id="settingShowScolia" onchange="updateSettings()" />
+              <span>📷 Scolia-Button im Rechner anzeigen</span>
             </label>
             <label class="pro-toggle" style="grid-column: 1 / -1; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 2px;">
               <input type="checkbox" id="settingDevTestMode" onchange="toggleDevTestMode(this.checked)" />
@@ -1454,7 +1458,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.2';
+    const APP_VERSION = 'v5.3';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -1472,6 +1476,7 @@
         soundEnabled: true,
         nachwurfEnabled: true,
         syncOnlyOnCommit: false,
+        showScolia: false,
         tournamentMode: 'single'
       },
       players: [],
@@ -1541,6 +1546,7 @@
                 soundEnabled: parsed.settings?.soundEnabled ?? true,
                 nachwurfEnabled: parsed.settings?.nachwurfEnabled ?? true,
                 syncOnlyOnCommit: Boolean(parsed.settings?.syncOnlyOnCommit),
+                showScolia: Boolean(parsed.settings?.showScolia),
                 tournamentMode: parsed.settings?.tournamentMode ?? 'single'
               },
               players: Array.isArray(parsed.players) ? parsed.players : [],
@@ -1641,6 +1647,8 @@
       document.getElementById('settingNachwurfEnabled').checked = state.settings.nachwurfEnabled !== false;
       const syncCommitEl = document.getElementById('settingSyncOnlyOnCommit');
       if (syncCommitEl) syncCommitEl.checked = Boolean(state.settings.syncOnlyOnCommit);
+      const showScoliaEl = document.getElementById('settingShowScolia');
+      if (showScoliaEl) showScoliaEl.checked = Boolean(state.settings.showScolia);
     }
 
     function updateSettings() {
@@ -1664,6 +1672,7 @@
       state.settings.soundEnabled = Boolean(document.getElementById('settingSoundEnabled').checked);
       state.settings.nachwurfEnabled = Boolean(document.getElementById('settingNachwurfEnabled').checked);
       state.settings.syncOnlyOnCommit = Boolean(document.getElementById('settingSyncOnlyOnCommit')?.checked);
+      state.settings.showScolia = Boolean(document.getElementById('settingShowScolia')?.checked);
       document.getElementById('settingBoards').value = boards;
 
       state.matches.forEach(m => {
@@ -2517,7 +2526,7 @@
             </div>
             <div class="tv-board-footer tv-controls-hide">
               <div style="display:flex; flex-wrap:wrap; gap:6px;">${linkBtn}<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button></div>
-              <button class="btn btn-secondary btn-sm" type="button" onclick="markBoardDone('${m.id}')">${done ? 'Wieder öffnen' : '✓ Fertig'}</button>
+              <button class="btn btn-secondary btn-sm dev-only" type="button" onclick="markBoardDone('${m.id}')" title="Board manuell als fertig markieren (nur im Test-Modus)">${done ? 'Wieder öffnen' : '✓ Fertig'}</button>
             </div>
           </div>`);
       }
@@ -3447,6 +3456,10 @@
       document.getElementById('scorerBoardTitle').textContent = `Board ${m.board} – Aufnahme ${getLegAufnahmeNum(m, live)}`;
       const scratchBtn = document.getElementById('scorerScratchLosersBtn');
       const scratchCount = Math.max(1, Math.min(m.playerIds.length, state.settings.scratchesPerGroup || 2));
+      const scoliaBtnEl = document.getElementById('scoliaBarToggleBtn');
+      const scoliaBarEl = document.getElementById('scorerScoliaBar');
+      if (scoliaBtnEl) scoliaBtnEl.style.display = state.settings.showScolia ? 'inline-flex' : 'none';
+      if (scoliaBarEl && !state.settings.showScolia) scoliaBarEl.classList.remove('open');
       const readyToggleEl = document.getElementById('scorerReadyToggleBtn');
       if (readyToggleEl) {
         readyToggleEl.style.display = (m.isQuickMatch || isMatchDone(m)) ? 'none' : 'inline-flex';
@@ -3602,7 +3615,7 @@
 
     function isBoardOnline(boardNum) {
       const ts = Number(boardPresenceMap?.[String(boardNum)] || 0);
-      return ts > 0 && (Date.now() - ts) < 30000;
+      return ts > 0 && (Date.now() - ts) < 75000;
     }
 
     function renderBoardOnlineBadge(boardNum) {
@@ -3953,7 +3966,7 @@
 
       if (liveSyncTargetBoard && !readonly) {
         sendBoardHeartbeat(tid, liveSyncTargetBoard);
-        presenceTimer = setInterval(() => sendBoardHeartbeat(tid, liveSyncTargetBoard), 12000);
+        presenceTimer = setInterval(() => sendBoardHeartbeat(tid, liveSyncTargetBoard), 30000);
       }
 
       unsubscribePresence = onSnapshot(getPresenceDocRef(tid), (snap) => {
