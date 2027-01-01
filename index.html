@@ -848,7 +848,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.13</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.15</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -881,6 +881,11 @@
           <div class="panel-header">
             <h2 class="panel-title">Turnier-Einstellungen</h2>
             <span class="status-pill done" id="settingsSaveHint">Auto-Save aktiv</span>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <label class="field-label" for="settingTournamentName">Turniername (optional)</label>
+            <input type="text" id="settingTournamentName" placeholder="z. B. Vereins-Kratzer Zusenhofen 2027" oninput="updateTournamentName(this.value)" />
           </div>
 
           <div class="form-row-3">
@@ -1529,7 +1534,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.13';
+    const APP_VERSION = 'v5.15';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -1551,6 +1556,7 @@
         showSwimming: true,
         tournamentMode: 'single'
       },
+      tournamentName: '',
       players: [],
       currentRound: 0,
       currentWave: 1,
@@ -1622,6 +1628,7 @@
                 showSwimming: parsed.settings?.showSwimming !== false,
                 tournamentMode: parsed.settings?.tournamentMode ?? 'single'
               },
+              tournamentName: typeof parsed.tournamentName === 'string' ? parsed.tournamentName : '',
               players: Array.isArray(parsed.players) ? parsed.players : [],
               currentRound: parsed.currentRound || 0,
               currentWave: parsed.currentWave || 1,
@@ -1704,6 +1711,8 @@
     function setRankFilter(filter) { rankFilter = filter; renderRanking(); }
 
     function syncSettingsUI() {
+      const elName = document.getElementById('settingTournamentName');
+      if (elName && document.activeElement !== elName) elName.value = state.tournamentName || '';
       const elLives = document.getElementById('settingLives');
       const elBoards = document.getElementById('settingBoards');
       const elGroup = document.getElementById('settingGroupSize');
@@ -1724,6 +1733,20 @@
       if (showScoliaEl) showScoliaEl.checked = Boolean(state.settings.showScolia);
       const showSwimEl = document.getElementById('settingShowSwimming');
       if (showSwimEl) showSwimEl.checked = state.settings.showSwimming !== false;
+    }
+
+    function updateTournamentName(val) {
+      if (isReadOnlyMode) return;
+      state.tournamentName = String(val || '').trim().slice(0, 80);
+      saveState();
+      updateHeaderTournamentTitle();
+    }
+
+    function updateHeaderTournamentTitle() {
+      const h1 = document.querySelector('.brand h1');
+      const name = String(state.tournamentName || '').trim();
+      if (h1) h1.textContent = name ? `Dart Kratzer-Turnier · ${name}` : 'Dart Kratzer-Turnier';
+      document.title = name ? `${name} – Dart Kratzer-Turnier` : 'Dart Kratzer-Turnier Manager (bis 128 Spieler)';
     }
 
     function updateSettings() {
@@ -2316,7 +2339,8 @@
     function exportData() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-      a.download = `dart-kratzer-runde-${state.currentRound}.json`; a.click();
+      const safeSlug = String(state.tournamentName || '').toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '-').replace(/^-|-$/g, '');
+      a.download = safeSlug ? `dart-kratzer-${safeSlug}-r${state.currentRound}.json` : `dart-kratzer-runde-${state.currentRound}.json`; a.click();
     }
 
     function getSortedRanking() {
@@ -3090,7 +3114,7 @@
 
       content.innerHTML = `
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; padding:10px 14px; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm);">
-          <div><strong>Datei:</strong> ${escapeHtml(loadedJsonArchive.fileName)}</div>
+          <div><strong>Datei:</strong> ${escapeHtml(loadedJsonArchive.fileName)}${d.tournamentName ? ` <span class="status-pill done" style="margin-left:6px;">${escapeHtml(d.tournamentName)}</span>` : ''}</div>
           <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.84rem; color:var(--text-muted);">
             <span class="status-pill free">Runden: ${roundsPlayed}</span>
             <span class="status-pill free">Spieler: ${players.length}</span>
@@ -4081,16 +4105,22 @@
 
     function parseLatestDartToken(live) {
       if (!live) return null;
+      const isMissToken = (tok) => /^(MISS|NONE|0|S0|D0|T0)$/.test(tok);
       if (live.currentVisitText) {
         const cleanedVisit = String(live.currentVisitText).replace(/\(=.*?\)/g, '').replace(/PUNKTE/gi, '');
         const tokens = cleanedVisit.split(/[·|,\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
         const last = tokens[tokens.length - 1] || '';
-        const m = last.match(/^(T|D|S)?(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/);
+        if (isMissToken(last)) {
+          return { ids: [], label: 'Miss (0)', key: `visit_miss_${live.currentVisitText}` };
+        }
+        const m = last.match(/^(T|D|S)(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/) ||
+                  last.match(/^(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/);
         if (m) {
-          if (m[2] === 'BULL' || m[2] === '50') return { ids: ['dseg-BULL'], label: 'BULL' };
-          if (m[2] === '25') return { ids: ['dseg-25'], label: '25' };
-          const prefix = m[1] || 'S';
-          const num = Number(m[2]);
+          const prefix = m.length === 3 ? m[1] : 'S';
+          const sec = m.length === 3 ? m[2] : m[1];
+          if (sec === 'BULL' || sec === '50') return { ids: ['dseg-BULL'], label: 'BULL' };
+          if (sec === '25') return { ids: ['dseg-25'], label: '25' };
+          const num = Number(sec);
           if (prefix === 'T') return { ids: [`dseg-T${num}`], label: `T${num}` };
           if (prefix === 'D') return { ids: [`dseg-D${num}`], label: `D${num}` };
           return { ids: [`dseg-S${num}`, `dseg-S${num}-out`], label: `${num}` };
@@ -4102,12 +4132,17 @@
         if (lastEntry.darts) {
           const tokens = String(lastEntry.darts).split(/[·,]/).map(s => s.trim().toUpperCase()).filter(Boolean);
           const last = tokens[tokens.length - 1] || '';
-          const m = last.match(/^(T|D|S)?(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/);
+          if (isMissToken(last)) {
+            return { ids: [], label: `${lastEntry.playerName}: Miss (0)`, key: `log_miss_${lastEntry.nr}_${lastEntry.darts}` };
+          }
+          const m = last.match(/^(T|D|S)(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/) ||
+                    last.match(/^(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/);
           if (m) {
-            if (m[2] === 'BULL' || m[2] === '50') return { ids: ['dseg-BULL'], label: `${lastEntry.playerName}: BULL` };
-            if (m[2] === '25') return { ids: ['dseg-25'], label: `${lastEntry.playerName}: 25` };
-            const prefix = m[1] || 'S';
-            const num = Number(m[2]);
+            const prefix = m.length === 3 ? m[1] : 'S';
+            const sec = m.length === 3 ? m[2] : m[1];
+            if (sec === 'BULL' || sec === '50') return { ids: ['dseg-BULL'], label: `${lastEntry.playerName}: BULL` };
+            if (sec === '25') return { ids: ['dseg-25'], label: `${lastEntry.playerName}: 25` };
+            const num = Number(sec);
             if (prefix === 'T') return { ids: [`dseg-T${num}`], label: `${lastEntry.playerName}: T${num}` };
             if (prefix === 'D') return { ids: [`dseg-D${num}`], label: `${lastEntry.playerName}: D${num}` };
             return { ids: [`dseg-S${num}`, `dseg-S${num}-out`], label: `${lastEntry.playerName}: ${num}` };
@@ -4247,7 +4282,7 @@
       }
     }
 
-    function renderAll() { renderKPIs(); renderSetupPlayers(); renderCurrentRound(); renderAllBoardsView(); renderRanking(); renderHistory(); updateLiveSyncUI(); renderSpectatorModal(false); }
+    function renderAll() { updateHeaderTournamentTitle(); renderKPIs(); renderSetupPlayers(); renderCurrentRound(); renderAllBoardsView(); renderRanking(); renderHistory(); updateLiveSyncUI(); renderSpectatorModal(false); }
 
     function startQuickGame() {
       if (isReadOnlyMode) return;
