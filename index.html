@@ -550,22 +550,62 @@
     .scorer-overlay { position: fixed; inset: 0; background: var(--bg-base); z-index: 150; display: none; flex-direction: column; padding: 14px; gap: 12px; overflow-y: auto; }
     .scorer-overlay.open { display: flex; }
     #scorerFloatToggleBtn { display: none; }
+    .scorer-close-x {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .scorer-close-x:hover {
+      background: var(--red-glow);
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .scorer-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (min-width: 900px) {
       #scorerFloatToggleBtn { display: inline-flex; }
       body:not(.board-lock-mode) .scorer-overlay.is-floating {
         inset: auto;
         top: 64px;
         left: 50%;
-        width: min(560px, 92vw);
+        width: min(580px, 92vw);
         max-height: calc(100vh - 84px);
         border: 2px solid var(--green);
         border-radius: var(--radius);
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--border);
-        padding: 12px;
+        padding: 12px 10px 12px 12px;
         gap: 10px;
         resize: both;
-        overflow: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
         transform: translateX(-50%);
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating::-webkit-scrollbar-track {
+        background: transparent;
+        margin: 12px 0;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 999px;
+      }
+      body:not(.board-lock-mode) .scorer-overlay.is-floating::-webkit-scrollbar-thumb:hover {
+        background: var(--text-muted);
       }
       body:not(.board-lock-mode) .scorer-overlay.is-floating.has-custom-pos {
         transform: none;
@@ -575,6 +615,10 @@
         user-select: none;
         touch-action: none;
         padding: 8px 12px;
+        position: sticky;
+        top: -12px;
+        z-index: 10;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
       }
       body:not(.board-lock-mode) .scorer-overlay.is-floating .scorer-topbar.is-dragging {
         cursor: grabbing;
@@ -777,7 +821,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.6</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v4.7</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1215,6 +1259,7 @@
         <button class="btn btn-secondary btn-sm" onclick="resetScorerLeg()">Leg neu starten</button>
         <button class="btn btn-danger btn-sm" id="scorerScratchLosersBtn" onclick="applyLastTwoScratches()">✕ Letzte 2 kratzen &amp; übernehmen</button>
         <button class="btn btn-primary btn-sm" id="scorerCloseBtn" onclick="closeBoardScorer()">Speichern &amp; Schließen</button>
+        <button class="scorer-close-x" type="button" id="scorerCloseXBtn" onclick="closeBoardScorer()" title="Rechner schließen (ESC)">✕</button>
       </div>
     </div>
 
@@ -1379,7 +1424,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v4.6';
+    const APP_VERSION = 'v4.7';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -3605,6 +3650,11 @@
       }
       loadState(); syncSettingsUI(); setupDropzone(); renderAll(); updateLiveSyncUI(); updateFirebaseConfigStatusUI();
       if (isReadOnlyMode) switchTab('round');
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && activeScorerMatchId && !liveSyncTargetBoard) {
+          closeBoardScorer();
+        }
+      });
     });
   </script>
 
