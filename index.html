@@ -553,6 +553,19 @@
     .rules-modal-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
     .rules-modal-body::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
     .rules-modal-footer { padding: 12px 22px 18px; border-top: 1px solid var(--border); text-align: right; flex-shrink: 0; }
+    .spec-grid { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 720px) { .spec-grid { grid-template-columns: 1fr; } }
+    .spec-board-box { background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .spec-board-svg { width: 100%; max-width: 268px; height: auto; display: block; }
+    .dart-seg { transition: fill 0.16s ease, filter 0.16s ease; }
+    @keyframes dartHitFlash {
+      0% { fill: #ffffff; filter: drop-shadow(0 0 12px rgba(253, 214, 99, 0.95)); }
+      45% { fill: #fdd663; filter: drop-shadow(0 0 10px rgba(129, 201, 149, 0.9)); }
+      100% { filter: none; }
+    }
+    .dart-seg.hit-flash { animation: dartHitFlash 1.4s ease-out; }
+    .spec-hit-banner { width: 100%; text-align: center; padding: 8px 12px; border-radius: 999px; background: var(--bg-surface-2); border: 1px solid var(--border); font-size: 0.86rem; font-weight: 800; color: var(--text-muted); }
+    .spec-hit-banner.has-hit { background: var(--green-glow); border-color: var(--green); color: var(--green); }
     .modal-box h2 { font-size: 1.45rem; margin-bottom: 8px; }
     .modal-box p { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 18px; }
     .podium-row { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 8px; font-weight: 700; background: var(--bg-base); border: 1px solid var(--border); }
@@ -835,7 +848,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.8</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.9</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1434,6 +1447,20 @@
     </div>
   </div>
 
+  <div id="spectatorModal" class="modal-overlay" onclick="if(event.target===this) closeSpectatorModal()">
+    <div class="modal-box rules-modal-box" style="max-width:860px;">
+      <div class="rules-modal-header">
+        <h2 id="spectatorModalTitle" style="margin:0; font-size:1.25rem;">👁️ Live-Zuschaueransicht</h2>
+        <button class="scorer-close-x" type="button" onclick="closeSpectatorModal()" title="Schließen">✕</button>
+      </div>
+      <div id="spectatorModalBody" class="rules-modal-body"></div>
+      <div class="rules-modal-footer" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <span id="spectatorSyncHint" style="font-size:0.78rem; color:var(--text-muted);">Nur Lesen • Live-Sync aktiv</span>
+        <button class="btn btn-primary btn-sm" type="button" onclick="closeSpectatorModal()">Schließen</button>
+      </div>
+    </div>
+  </div>
+
   <div id="resetModal" class="modal-overlay">
     <div class="modal-box">
       <h2>Turnier zurücksetzen</h2>
@@ -1502,7 +1529,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.8';
+    const APP_VERSION = 'v5.9';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2526,6 +2553,7 @@
                 ? '<span class="status-pill running">Aktiv</span>'
                 : '<span class="status-pill waiting">Wartet</span>';
         const linkBtn = (!isReadOnlyMode && liveSyncActive) ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openBoardQrModal(${m.board})">📱 QR</button><button class="btn btn-secondary btn-sm" type="button" onclick="copyLiveSyncLink(${m.board})">🔗</button>` : '';
+        const specBtn = `<button class="btn btn-secondary btn-sm" type="button" onclick="openSpectatorModal('${m.id}')" title="Partie mit virtueller Dartscheibe verfolgen">👁️ Live</button>`;
         const calcBtn = isReadOnlyMode ? '' : `<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button>`;
         const showActions = expandedEditBoards.has(m.id);
         const editBtn = (isReadOnlyMode || m.isQuickMatch) ? '' : `<button class="btn ${showActions ? 'btn-amber' : 'btn-secondary'} btn-sm" type="button" onclick="toggleBoardEditMode('${m.id}')" title="Buttons für Fehlt / Kratzer ein- oder ausblenden">${showActions ? '✓ Fertig' : '⚙️'}</button>`;
@@ -2538,6 +2566,7 @@
               </div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${linkBtn}
+                ${specBtn}
                 ${calcBtn}
                 ${editBtn}
                 <span class="status-pill free">Aufnahme ${aufnahmeNum}</span>
@@ -2675,7 +2704,7 @@
               }).join('')}
             </div>
             <div class="tv-board-footer tv-controls-hide">
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">${linkBtn}<button class="btn btn-primary btn-sm" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button></div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">${linkBtn}<button class="btn btn-secondary btn-sm" type="button" onclick="openSpectatorModal('${m.id}')">👁️ Live</button><button class="btn btn-primary btn-sm ro-hide" type="button" onclick="openBoardScorer('${m.id}')">🎯 Rechner</button></div>
               <button class="btn btn-secondary btn-sm dev-only" type="button" onclick="markBoardDone('${m.id}')" title="Board manuell als fertig markieren (nur im Test-Modus)">${done ? 'Wieder öffnen' : '✓ Fertig'}</button>
             </div>
           </div>`);
@@ -3995,7 +4024,192 @@
     }
     function toggleLiveSync() { if (typeof window._toggleLiveSyncInternal === 'function') window._toggleLiveSyncInternal(); else showToast('Live-Sync Modul lädt...'); }
 
-    function renderAll() { renderKPIs(); renderSetupPlayers(); renderCurrentRound(); renderAllBoardsView(); renderRanking(); renderHistory(); updateLiveSyncUI(); }
+    let activeSpectatorMatchId = null;
+    let lastSpectatorHitKey = '';
+
+    const DARTBOARD_NUMS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = (angleDeg - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function describeAnnularSector(cx, cy, rInner, rOuter, startAngle, endAngle) {
+      const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
+      const p2 = polarToCartesian(cx, cy, rOuter, endAngle);
+      const p3 = polarToCartesian(cx, cy, rInner, endAngle);
+      const p4 = polarToCartesian(cx, cy, rInner, startAngle);
+      const largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
+      return [
+        `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+        `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+        `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+        `A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+        'Z'
+      ].join(' ');
+    }
+
+    function buildDartboardSvgHtml() {
+      const cx = 150, cy = 150;
+      const step = 18;
+      const parts = [
+        `<svg class="spec-board-svg" id="specDartboardSvg" viewBox="0 0 300 300" aria-label="Virtuelle Dartscheibe">`,
+        `<circle cx="${cx}" cy="${cy}" r="147" fill="#0d0e0f" stroke="#3c4043" stroke-width="2"/>`
+      ];
+
+      DARTBOARD_NUMS.forEach((num, idx) => {
+        const startA = idx * step - step / 2;
+        const endA = idx * step + step / 2;
+        const isEven = idx % 2 === 0;
+        const singleFill = isEven ? '#18191b' : '#eae4d7';
+        const ringFill = isEven ? '#c62828' : '#1e8e3e';
+
+        parts.push(`<path id="dseg-S${num}" class="dart-seg" d="${describeAnnularSector(cx, cy, 18, 86, startA, endA)}" fill="${singleFill}" stroke="#2f3236" stroke-width="0.7"/>`);
+        parts.push(`<path id="dseg-T${num}" class="dart-seg" d="${describeAnnularSector(cx, cy, 86, 102, startA, endA)}" fill="${ringFill}" stroke="#2f3236" stroke-width="0.7"/>`);
+        parts.push(`<path id="dseg-S${num}-out" class="dart-seg" d="${describeAnnularSector(cx, cy, 102, 120, startA, endA)}" fill="${singleFill}" stroke="#2f3236" stroke-width="0.7"/>`);
+        parts.push(`<path id="dseg-D${num}" class="dart-seg" d="${describeAnnularSector(cx, cy, 120, 134, startA, endA)}" fill="${ringFill}" stroke="#2f3236" stroke-width="0.7"/>`);
+
+        const lp = polarToCartesian(cx, cy, 141, idx * step);
+        parts.push(`<text x="${lp.x.toFixed(1)}" y="${lp.y.toFixed(1)}" fill="#e3e3e3" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central">${num}</text>`);
+      });
+
+      parts.push(`<circle id="dseg-25" class="dart-seg" cx="${cx}" cy="${cy}" r="18" fill="#1e8e3e" stroke="#2f3236" stroke-width="1"/>`);
+      parts.push(`<circle id="dseg-BULL" class="dart-seg" cx="${cx}" cy="${cy}" r="8" fill="#c62828" stroke="#2f3236" stroke-width="1"/>`);
+      parts.push(`</svg>`);
+      return parts.join('');
+    }
+
+    function parseLatestDartToken(live) {
+      if (!live) return null;
+      if (live.currentVisitText) {
+        const tokens = String(live.currentVisitText).split(/[·|]/).map(s => s.trim().toUpperCase()).filter(Boolean);
+        const last = tokens[tokens.length - 1] || '';
+        const m = last.match(/^(T|D|S)?(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/);
+        if (m) {
+          if (m[2] === 'BULL' || m[2] === '50') return { ids: ['dseg-BULL'], label: 'BULL' };
+          if (m[2] === '25') return { ids: ['dseg-25'], label: '25' };
+          const prefix = m[1] || 'S';
+          const num = Number(m[2]);
+          if (prefix === 'T') return { ids: [`dseg-T${num}`], label: `T${num}` };
+          if (prefix === 'D') return { ids: [`dseg-D${num}`], label: `D${num}` };
+          return { ids: [`dseg-S${num}`, `dseg-S${num}-out`], label: `${num}` };
+        }
+      }
+      const log = Array.isArray(live.throwLog) ? live.throwLog : [];
+      if (log.length) {
+        const lastEntry = log[log.length - 1];
+        if (lastEntry.darts) {
+          const tokens = String(lastEntry.darts).split(/[·,]/).map(s => s.trim().toUpperCase()).filter(Boolean);
+          const last = tokens[tokens.length - 1] || '';
+          const m = last.match(/^(T|D|S)?(25|BULL|50|20|19|18|17|16|15|14|13|12|11|10|[1-9])$/);
+          if (m) {
+            if (m[2] === 'BULL' || m[2] === '50') return { ids: ['dseg-BULL'], label: `${lastEntry.playerName}: BULL` };
+            if (m[2] === '25') return { ids: ['dseg-25'], label: `${lastEntry.playerName}: 25` };
+            const prefix = m[1] || 'S';
+            const num = Number(m[2]);
+            if (prefix === 'T') return { ids: [`dseg-T${num}`], label: `${lastEntry.playerName}: T${num}` };
+            if (prefix === 'D') return { ids: [`dseg-D${num}`], label: `${lastEntry.playerName}: D${num}` };
+            return { ids: [`dseg-S${num}`, `dseg-S${num}-out`], label: `${lastEntry.playerName}: ${num}` };
+          }
+        }
+        return { ids: [], label: `${lastEntry.playerName}: ${lastEntry.bust ? 'BUST' : lastEntry.points + ' Pkt.'}`, key: `log_${lastEntry.nr}` };
+      }
+      return null;
+    }
+
+    function flashDartboardSegment(ids) {
+      if (!Array.isArray(ids) || !ids.length) return;
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hit-flash');
+        void el.offsetWidth;
+        el.classList.add('hit-flash');
+        setTimeout(() => el.classList.remove('hit-flash'), 1450);
+      });
+    }
+
+    function openSpectatorModal(matchId) {
+      activeSpectatorMatchId = matchId;
+      lastSpectatorHitKey = '';
+      renderSpectatorModal(true);
+      document.getElementById('spectatorModal').classList.add('open');
+    }
+
+    function closeSpectatorModal() {
+      activeSpectatorMatchId = null;
+      lastSpectatorHitKey = '';
+      closeModal('spectatorModal');
+    }
+
+    function renderSpectatorModal(forceFlash = false) {
+      if (!activeSpectatorMatchId) return;
+      const modal = document.getElementById('spectatorModal');
+      if (!modal || !modal.classList.contains('open')) return;
+      const m = state.matches.find(x => x.id === activeSpectatorMatchId);
+      if (!m) return;
+      const live = m.liveScoring || null;
+      const absentIds = Array.isArray(m.absentIds) ? m.absentIds : [];
+      const done = isMatchDone(m);
+
+      const titleEl = document.getElementById('spectatorModalTitle');
+      if (titleEl) titleEl.textContent = `👁️ Board ${m.board} • Runde ${state.currentRound} • D${m.wave || 1}`;
+
+      const hitInfo = parseLatestDartToken(live);
+      const hitKey = hitInfo ? (hitInfo.key || `${hitInfo.label}_${(live?.throwLog?.length || 0)}_${live?.currentVisitText || ''}`) : '';
+      const shouldFlash = Boolean(hitInfo && hitInfo.ids.length && (forceFlash || hitKey !== lastSpectatorHitKey));
+      if (hitKey) lastSpectatorHitKey = hitKey;
+
+      const playersHtml = m.playerIds.map((pid, idx) => {
+        const p = getPlayerById(pid);
+        if (!p) return '';
+        const s = live?.scores?.[pid] || { remaining: state.settings.startScore || 501, darts: 0, scored: 0, last: '–' };
+        const isAbsent = absentIds.includes(pid);
+        const isThrowing = Boolean(live && !live.legFinished && !done && !isAbsent && m.playerIds[live.activeIdx] === pid);
+        const avg = s.darts > 0 ? ((s.scored / s.darts) * 3).toFixed(1) : '0.0';
+        const isSwim = !m.isQuickMatch && isPlayerSwimming(p.scratches);
+        return `<div class="match-player${isThrowing ? ' is-throwing' : ''}${isAbsent ? ' is-absent' : ''}${isSwim ? ' is-swimming' : ''}">
+          <div>
+            <div class="mp-name">${idx + 1}. ${escapeHtml(p.name)}${isThrowing ? '<span class="mp-throw-badge">🎯 AM WURF</span>' : ''}${isSwim ? '<span class="mp-swim-badge">🌊 Schwimmt</span>' : ''}${isAbsent ? '<span class="mp-absent-badge">🚫 FEHLT</span>' : ''}</div>
+            ${renderLivesVisual(p.scratches)}
+          </div>
+          <div style="text-align:right; font-variant-numeric:tabular-nums;">
+            <div style="font-size:1.35rem; font-weight:900; color:${s.remaining === 0 ? 'var(--green)' : 'var(--text-main)'};">Rest ${s.remaining}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">Avg ${avg} • Letzte: ${escapeHtml(s.last)}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const log = Array.isArray(live?.throwLog) ? live.throwLog : [];
+      const logHtml = log.length
+        ? `<div class="table-wrap" style="max-height:210px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); margin-top:10px;">
+            <table class="scorer-log-table">
+              <thead><tr><th>Nr.</th><th>Spieler</th><th>Punkte</th><th>Darts</th><th>Rest</th></tr></thead>
+              <tbody>${[...log].reverse().slice(0, 12).map(r => `<tr><td>#${r.nr}</td><td><strong>${escapeHtml(r.playerName || '')}</strong></td><td><strong>${r.bust ? 0 : r.points}</strong></td><td>${escapeHtml(r.darts || '–')}</td><td>${r.remainingAfter}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>`
+        : `<div style="margin-top:10px; padding:12px; text-align:center; color:var(--text-muted); font-size:0.84rem; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm);">Noch keine Würfe erfasst. Im <strong>Einzeldart-Modus</strong> oder per <strong>Scolia</strong> blinkt das getroffene Segment automatisch auf.</div>`;
+
+      const bodyEl = document.getElementById('spectatorModalBody');
+      if (bodyEl) {
+        bodyEl.innerHTML = `<div class="spec-grid">
+          <div class="spec-board-box">
+            ${buildDartboardSvgHtml()}
+            <div class="spec-hit-banner${hitInfo ? ' has-hit' : ''}">${hitInfo ? `🎯 Letzter Treffer: ${escapeHtml(hitInfo.label)}` : 'Wartet auf Einzeldart / Scolia-Treffer…'}</div>
+          </div>
+          <div>
+            <div style="display:flex; flex-direction:column; gap:8px;">${playersHtml}</div>
+            ${logHtml}
+          </div>
+        </div>`;
+      }
+
+      if (shouldFlash) {
+        requestAnimationFrame(() => flashDartboardSegment(hitInfo.ids));
+      }
+    }
+
+    function renderAll() { renderKPIs(); renderSetupPlayers(); renderCurrentRound(); renderAllBoardsView(); renderRanking(); renderHistory(); updateLiveSyncUI(); renderSpectatorModal(false); }
 
     function startQuickGame() {
       if (isReadOnlyMode) return;
