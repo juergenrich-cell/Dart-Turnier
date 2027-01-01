@@ -827,7 +827,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.4</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.5</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -840,6 +840,7 @@
           <button class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">Rangliste</button>
           <button class="tab-btn" data-tab="history" onclick="switchTab('history')">Historie</button>
         </nav>
+        <button class="btn btn-secondary btn-sm" type="button" id="rulesBtn" onclick="openRulesModal()" title="Turnierregeln, Ablauf &amp; Schwimmen anzeigen">❓ Regeln</button>
         <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Hell-/Dunkel-Modus wechseln">☀️</button>
       </div>
     </div>
@@ -1398,6 +1399,19 @@
     </div>
   </div>
 
+  <div id="rulesModal" class="modal-overlay" onclick="if(event.target===this) closeModal('rulesModal')">
+    <div class="modal-box" style="max-width:640px; text-align:left; max-height:85vh; overflow-y:auto;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+        <h2 style="margin:0; font-size:1.3rem;">🎯 Dart Kratzer-Turnier: Regeln &amp; Ablauf</h2>
+        <button class="scorer-close-x" type="button" onclick="closeModal('rulesModal')" title="Schließen">✕</button>
+      </div>
+      <div id="rulesModalBody" style="font-size:0.9rem; line-height:1.6; color:var(--text-main);"></div>
+      <div style="margin-top:18px; text-align:right;">
+        <button class="btn btn-primary btn-sm" type="button" onclick="closeModal('rulesModal')">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
   <div id="resetModal" class="modal-overlay">
     <div class="modal-box">
       <h2>Turnier zurücksetzen</h2>
@@ -1466,7 +1480,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.4';
+    const APP_VERSION = 'v5.5';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2153,6 +2167,58 @@
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openRulesModal() {
+      const s = state.settings || {};
+      const maxLives = s.maxLives || 4;
+      const groupSize = s.groupSize || 2;
+      const scratchesPerGroup = s.scratchesPerGroup || 2;
+      const startScore = s.startScore || 501;
+      const outMap = { double: 'Double Out', master: 'Master Out', single: 'Single Out' };
+      const outLabel = outMap[s.outMode] || 'Double Out';
+      const isTeam = s.tournamentMode === 'team';
+      const nachwurf = s.nachwurfEnabled !== false;
+      const swimEnabled = s.showSwimming !== false;
+
+      const body = document.getElementById('rulesModalBody');
+      if (body) {
+        body.innerHTML = `
+          <p style="color:var(--text-muted); margin-bottom:14px;">
+            Beim <strong>Kratzer-Turnier</strong> scheidet niemand nach einem einzelnen schlechten Spiel direkt aus. Alle ${isTeam ? 'Teams' : 'Spieler'} starten mit mehreren Leben – nach jeder Runde werden die Gruppen neu ausgelost.
+          </p>
+
+          <div style="background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px;">
+            <span class="status-pill done">${maxLives} Leben</span>
+            <span class="status-pill free">${startScore} ${outLabel}</span>
+            <span class="status-pill free">${groupSize}er-Gruppen</span>
+            <span class="status-pill running">${scratchesPerGroup} Kratzer / Gruppe</span>
+            ${nachwurf ? '<span class="status-pill free">Nachwurf aktiv</span>' : '<span class="status-pill free">Ohne Nachwurf</span>'}
+          </div>
+
+          <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">1. Grundprinzip: Kratzer &amp; Schwimmen</h3>
+          <ul style="padding-left:20px; margin-bottom:12px; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>Kratzer:</strong> Für ein verlorenes Gruppenspiel gibt es einen Kratzer (Strafpunkt) – man verliert genau 1 Leben. In diesem Turnier startet jede${isTeam ? 's Team' : 'r Spieler'} mit <strong>${maxLives} Leben</strong>.</li>
+            <li><strong>Schwimmen:</strong> Wer nur noch <strong>1 Leben übrig</strong> hat (z. B. ${maxLives - 1} von ${maxLives} Kratzern), „schwimmt“ – der nächste Kratzer bedeutet das Aus. ${swimEnabled ? 'Schwimmende Spieler werden in der App überall automatisch <strong>amber/orange</strong> markiert (<code>🌊 Schwimmt</code>).' : 'Die farbliche Schwimmen-Markierung ist in den Einstellungen aktuell deaktiviert.'}</li>
+            <li><strong>Turniersieg:</strong> Wer alle ${maxLives} Leben verbraucht, scheidet aus. Gespielt wird, bis nur noch <strong>ein letztes ${isTeam ? 'Team' : 'Spieler'}</strong> übrig ist.</li>
+          </ul>
+
+          <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">2. Ablauf am Board</h3>
+          <ul style="padding-left:20px; margin-bottom:12px; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>Spielmodus:</strong> Gespielt wird <strong>${startScore} ${outLabel}</strong> in ${groupSize}er-Gruppen.</li>
+            <li><strong>Nachwurf:</strong> ${nachwurf ? 'Nach einem Checkout dürfen die nachfolgenden Spieler der laufenden Aufnahme noch werfen, um ihre Restpunktzahl zu verbessern.' : 'Aktuell ist kein Nachwurf aktiviert – das Spiel endet sofort mit dem Checkout.'}</li>
+            <li><strong>Kratzer-Vergabe:</strong> Am Ende jedes Gruppenspiels erhalten die <strong>${scratchesPerGroup}</strong> ${scratchesPerGroup === 1 ? 'Letztplatzierte(r)' : 'Letztplatzierten'} mit dem höchsten Restscore jeweils 1 Kratzer.</li>
+            <li><strong>Nicht angetreten (🚫 Fehlt):</strong> Erscheint ein Spieler nicht am Board, kann er als <em>Fehlt</em> markiert werden – er wird beim Werfen übersprungen und automatisch ans Ende sortiert.</li>
+          </ul>
+
+          <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">3. Meldungen an die Turnierleitung</h3>
+          <ul style="padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>✓ Bereit:</strong> Im Board-Rechner können die Spieler kurz melden, dass alle am Board stehen. Mit dem ersten Wurf schaltet die Anzeige automatisch wieder auf <em>Aktiv</em>.</li>
+            <li><strong>🙋 Hilfe:</strong> Bei Rückfragen oder Problemen am Board kann die Turnierleitung direkt angefordert werden.</li>
+          </ul>
+        `;
+      }
+      document.getElementById('rulesModal').classList.add('open');
+    }
     function openResetModal() { if (isReadOnlyMode) return; document.getElementById('resetModal').classList.add('open'); }
     function resetScoresOnly() {
       if (isReadOnlyMode) return;
