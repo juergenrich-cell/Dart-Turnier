@@ -835,7 +835,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.7</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.8</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1420,6 +1420,20 @@
     </div>
   </div>
 
+  <div id="matchDetailModal" class="modal-overlay" onclick="if(event.target===this) closeModal('matchDetailModal')">
+    <div class="modal-box rules-modal-box" style="max-width:780px;">
+      <div class="rules-modal-header">
+        <h2 id="matchDetailModalTitle" style="margin:0; font-size:1.25rem;">🎯 Spiel-Details</h2>
+        <button class="scorer-close-x" type="button" onclick="closeModal('matchDetailModal')" title="Schließen">✕</button>
+      </div>
+      <div id="matchDetailModalBody" class="rules-modal-body"></div>
+      <div class="rules-modal-footer" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <button class="btn btn-secondary btn-sm" type="button" id="matchDetailCsvBtn" onclick="exportDetailMatchLogCsv()">↓ Dieses Spiel (CSV)</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick="closeModal('matchDetailModal')">Schließen</button>
+      </div>
+    </div>
+  </div>
+
   <div id="resetModal" class="modal-overlay">
     <div class="modal-box">
       <h2>Turnier zurücksetzen</h2>
@@ -1488,7 +1502,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.7';
+    const APP_VERSION = 'v5.8';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2056,13 +2070,20 @@
               scratchedNames: m.scratchedIds.map(id => getPlayerById(id)?.name || '?'),
               status: isMatchDone(m) ? 'Fertig' : 'Offen',
               throwLog: live && Array.isArray(live.throwLog) ? JSON.parse(JSON.stringify(live.throwLog)) : [],
-              resultsText: live ? m.playerIds.map(id => {
-                const name = getPlayerById(id)?.name || '?';
-                const s = live.scores?.[id];
-                if (!s) return name;
-                const avg = s.darts > 0 ? ((s.scored / s.darts) * 3).toFixed(1) : '0.0';
-                return `${name}: Rest ${s.remaining} (Avg ${avg})`;
-              }).join(' | ') : '–'
+              resultsText: live ? [...m.playerIds]
+                .sort((a, b) => {
+                  const ra = live.scores?.[a]?.remaining ?? 9999;
+                  const rb = live.scores?.[b]?.remaining ?? 9999;
+                  if (ra !== rb) return ra - rb;
+                  return (getPlayerById(a)?.name || '?').localeCompare(getPlayerById(b)?.name || '?', 'de');
+                })
+                .map((id, idx) => {
+                  const name = getPlayerById(id)?.name || '?';
+                  const s = live.scores?.[id];
+                  if (!s) return `${idx + 1}. ${name}`;
+                  const avg = s.darts > 0 ? ((s.scored / s.darts) * 3).toFixed(1) : '0.0';
+                  return `${idx + 1}. ${name}: Rest ${s.remaining} (Avg ${avg})`;
+                }).join(' | ') : '–'
             };
           })
         });
@@ -2732,7 +2753,84 @@
       const rows = selectedRound === 'all' ? allRows : allRows.filter(r => String(r.round) === selectedRound);
       if (!allRows.length) { el.innerHTML = '<div class="empty-state"><h3>Noch keine Spiele vorhanden</h3><p>Sobald du eine Runde auslost, erscheinen alle Spiele hier.</p></div>'; return; }
       if (!rows.length) { el.innerHTML = '<div class="empty-state"><h3>Keine Spiele in dieser Runde</h3></div>'; return; }
-      el.innerHTML = `<div class="table-wrap"><table class="rank-table"><thead><tr><th>Runde</th><th>Durchgang</th><th>Board</th><th>Status</th><th>Spieler</th><th>Kratzer</th><th>Ergebnis</th><th>Würfe</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>R${r.round}</strong></td><td>D${r.wave}</td><td>Board ${r.board}</td><td><span class="status-pill ${r.status==='Fertig'?'done':'running'}">${escapeHtml(r.status)}</span></td><td>${escapeHtml(r.players)}</td><td>${r.scratches !== '–' ? `<span class="scratch-tag">✕ ${escapeHtml(r.scratches)}</span>` : '–'}</td><td style="font-size:0.84rem; color:var(--text-muted);">${escapeHtml(r.results)}</td><td>${r.throwCount}</td></tr>`).join('')}</tbody></table></div>`;
+      lastHistoryMatchesCache = rows;
+      el.innerHTML = `<div class="table-wrap"><table class="rank-table"><thead><tr><th>Runde</th><th>Durchgang</th><th>Board</th><th>Status</th><th>Spieler</th><th>Kratzer</th><th>Ergebnis (sortiert)</th><th>Würfe</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><strong>R${r.round}</strong></td><td>D${r.wave}</td><td>Board ${r.board}</td><td><span class="status-pill ${r.status==='Fertig'?'done':'running'}">${escapeHtml(r.status)}</span></td><td>${escapeHtml(r.players)}</td><td>${r.scratches !== '–' ? `<span class="scratch-tag">✕ ${escapeHtml(r.scratches)}</span>` : '–'}</td><td style="font-size:0.84rem; color:var(--text-muted);">${escapeHtml(r.results)}</td><td><button class="btn btn-secondary btn-sm" type="button" onclick="openMatchDetailModal(${i})" title="Komplettes Spiel und Wurfverlauf anzeigen">🔍 ${r.throwCount}</button></td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    let lastHistoryMatchesCache = [];
+    let activeDetailMatch = null;
+
+    function formatSortedResultsText(rawText) {
+      if (!rawText || rawText === '–') return '–';
+      const parts = String(rawText).split('|').map(s => s.trim()).filter(Boolean);
+      if (!parts.length) return '–';
+      const parsed = parts.map(p => {
+        const clean = p.replace(/^\d+\.\s*/, '');
+        const m = clean.match(/Rest\s+(\d+)/i) || clean.match(/:\s*(\d+)/);
+        const rem = m ? Number(m[1]) : 9999;
+        return { text: clean, rem };
+      });
+      if (parsed.every(x => x.rem === 9999)) return rawText;
+      parsed.sort((a, b) => (a.rem - b.rem) || a.text.localeCompare(b.text, 'de'));
+      return parsed.map((x, idx) => `${idx + 1}. ${x.text}`).join(' | ');
+    }
+
+    function openMatchDetailModal(cacheIdx) {
+      const item = lastHistoryMatchesCache[cacheIdx];
+      if (!item) return;
+      activeDetailMatch = item;
+      const titleEl = document.getElementById('matchDetailModalTitle');
+      const bodyEl = document.getElementById('matchDetailModalBody');
+      const csvBtn = document.getElementById('matchDetailCsvBtn');
+      if (titleEl) titleEl.textContent = `🎯 R${item.round} • D${item.wave} • Board ${item.board} (${item.status})`;
+      const log = Array.isArray(item.throwLog) ? item.throwLog : [];
+      if (csvBtn) csvBtn.style.display = log.length ? 'inline-flex' : 'none';
+
+      // Build ranking rows from resultsText or live scores
+      const scratchSet = new Set(item.scratches && item.scratches !== '–' ? item.scratches.split(',').map(s => s.trim()).filter(Boolean) : []);
+      const rankingParts = formatSortedResultsText(item.results).split('|').map(s => s.trim()).filter(Boolean);
+      const rankingHtml = rankingParts.length && rankingParts[0] !== '–'
+        ? `<div class="table-wrap" style="margin-bottom:14px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <table class="rank-table" style="font-size:0.86rem;">
+              <thead><tr><th>Platz</th><th>Spieler &amp; Ergebnis</th><th>Status</th></tr></thead>
+              <tbody>
+                ${rankingParts.map((part, idx) => {
+                  const clean = part.replace(/^\d+\.\s*/, '');
+                  const nameOnly = clean.split(':')[0].trim();
+                  const isSc = scratchSet.has(nameOnly);
+                  return `<tr><td><strong>#${idx + 1}</strong></td><td>${escapeHtml(clean)}</td><td>${isSc ? '<span class="scratch-tag">✕ Kratzer</span>' : (idx === 0 ? '<span class="status-pill done">Sieger</span>' : '<span class="status-pill free">Sicher</span>')}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`
+        : `<p style="color:var(--text-muted); margin-bottom:12px;"><strong>Spieler:</strong> ${escapeHtml(item.players)}</p>`;
+
+      const logHtml = log.length
+        ? `<h3 style="font-size:0.95rem; margin:10px 0 8px;">Wurfverlauf (${log.length} Würfe)</h3>
+           <div class="table-wrap" style="max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm);">
+             <table class="scorer-log-table">
+               <thead><tr><th>Nr.</th><th>Zeit</th><th>Spieler</th><th>Punkte</th><th>Darts</th><th>Rest</th><th>Status</th></tr></thead>
+               <tbody>
+                 ${log.map(r => `<tr><td>#${r.nr}</td><td>${escapeHtml(r.time || '')}</td><td><strong>${escapeHtml(r.playerName || '')}</strong></td><td><strong>${r.bust ? 0 : r.points}</strong></td><td>${escapeHtml(r.darts || '–')}</td><td>${r.remainingAfter}</td><td>${r.note ? `<span class="log-badge ${r.note === 'BUST' ? 'bust' : (r.note.includes('Checkout') ? 'checkout' : 'nachwurf')}">${escapeHtml(r.note)}</span>` : '–'}</td></tr>`).join('')}
+               </tbody>
+             </table>
+           </div>`
+        : `<div style="padding:14px; text-align:center; color:var(--text-muted); font-size:0.86rem; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm);">Für dieses Spiel wurden keine Einzelwürfe aufgezeichnet.</div>`;
+
+      if (bodyEl) bodyEl.innerHTML = rankingHtml + logHtml;
+      document.getElementById('matchDetailModal').classList.add('open');
+    }
+
+    function exportDetailMatchLogCsv() {
+      if (!activeDetailMatch || !Array.isArray(activeDetailMatch.throwLog) || !activeDetailMatch.throwLog.length) {
+        return showToast('Keine Würfe in diesem Spiel.');
+      }
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = [['Nr.','Zeit','Spieler','Punkte','Darts','Rest','Status'].map(esc).join(';'), ...activeDetailMatch.throwLog.map(r => [r.nr,r.time,r.playerName,r.points,r.darts||'–',r.remainingAfter,r.note||'–'].map(esc).join(';'))].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `dart_R${activeDetailMatch.round}_D${activeDetailMatch.wave}_Board${activeDetailMatch.board}.csv`;
+      a.click();
     }
 
     function getAllMatchesTableRows() {
@@ -2740,17 +2838,39 @@
       if (state.currentRound > 0 && state.matches.length) {
         state.matches.forEach(m => {
           const live = m.liveScoring || null;
+          const sortedResults = live ? [...m.playerIds]
+            .sort((a, b) => {
+              const ra = live.scores?.[a]?.remaining ?? 9999;
+              const rb = live.scores?.[b]?.remaining ?? 9999;
+              if (ra !== rb) return ra - rb;
+              return (getPlayerById(a)?.name || '?').localeCompare(getPlayerById(b)?.name || '?', 'de');
+            })
+            .map((id, idx) => {
+              const s = live.scores?.[id];
+              const name = getPlayerById(id)?.name || '?';
+              if (!s) return '';
+              const avg = s.darts > 0 ? ((s.scored / s.darts) * 3).toFixed(1) : '0.0';
+              return `${idx + 1}. ${name}: Rest ${s.remaining} (Avg ${avg})`;
+            }).filter(Boolean).join(' | ') : '–';
           rows.push({
             round: state.currentRound, wave: m.wave || 1, board: m.board, status: isMatchDone(m) ? 'Fertig' : 'Aktiv',
             players: m.playerIds.map(id => getPlayerById(id)?.name || '?').join(', '),
             scratches: m.scratchedIds.length ? m.scratchedIds.map(id => getPlayerById(id)?.name || '?').join(', ') : '–',
             throwCount: live && Array.isArray(live.throwLog) ? live.throwLog.length : 0,
-            results: live ? m.playerIds.map(id => { const s = live.scores?.[id]; return s ? `${getPlayerById(id)?.name || '?'}: ${s.remaining}` : ''; }).filter(Boolean).join(' | ') : '–'
+            results: sortedResults,
+            throwLog: live && Array.isArray(live.throwLog) ? live.throwLog : []
           });
         });
       }
       state.history.forEach(h => (h.matches || []).forEach(m => {
-        rows.push({ round: h.round, wave: m.wave || 1, board: m.board, status: m.status || 'Fertig', players: Array.isArray(m.playerNames) ? m.playerNames.join(', ') : '–', scratches: m.scratchedNames?.length ? m.scratchedNames.join(', ') : '–', throwCount: Array.isArray(m.throwLog) ? m.throwLog.length : 0, results: m.resultsText || '–' });
+        rows.push({
+          round: h.round, wave: m.wave || 1, board: m.board, status: m.status || 'Fertig',
+          players: Array.isArray(m.playerNames) ? m.playerNames.join(', ') : '–',
+          scratches: m.scratchedNames?.length ? m.scratchedNames.join(', ') : '–',
+          throwCount: Array.isArray(m.throwLog) ? m.throwLog.length : 0,
+          results: formatSortedResultsText(m.resultsText || '–'),
+          throwLog: Array.isArray(m.throwLog) ? m.throwLog : []
+        });
       }));
       return rows;
     }
