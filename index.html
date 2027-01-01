@@ -827,7 +827,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.5</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.6</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
       </div>
@@ -1480,7 +1480,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.5';
+    const APP_VERSION = 'v5.6';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2204,16 +2204,41 @@
 
           <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">2. Ablauf am Board</h3>
           <ul style="padding-left:20px; margin-bottom:12px; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>Wurfreihenfolge:</strong> Geworfen wird entweder direkt in der ausgelosten Reihenfolge der App oder klassisch nach <em>Ausbullen</em> (1 Dart auf Bullseye – wer am nächsten liegt, beginnt).</li>
             <li><strong>Spielmodus:</strong> Gespielt wird <strong>${startScore} ${outLabel}</strong> in ${groupSize}er-Gruppen.</li>
+            <li><strong>Überwerfen (Bust):</strong> Wirft ein Spieler mehr Punkte als nötig – oder landet bei <em>Double Out</em> bzw. <em>Master Out</em> auf genau <strong>1 Restpunkt</strong> –, zählt die Aufnahme nicht und der Punktestand springt auf den Wert davor zurück.</li>
             <li><strong>Nachwurf:</strong> ${nachwurf ? 'Nach einem Checkout dürfen die nachfolgenden Spieler der laufenden Aufnahme noch werfen, um ihre Restpunktzahl zu verbessern.' : 'Aktuell ist kein Nachwurf aktiviert – das Spiel endet sofort mit dem Checkout.'}</li>
             <li><strong>Kratzer-Vergabe:</strong> Am Ende jedes Gruppenspiels erhalten die <strong>${scratchesPerGroup}</strong> ${scratchesPerGroup === 1 ? 'Letztplatzierte(r)' : 'Letztplatzierten'} mit dem höchsten Restscore jeweils 1 Kratzer.</li>
             <li><strong>Nicht angetreten (🚫 Fehlt):</strong> Erscheint ein Spieler nicht am Board, kann er als <em>Fehlt</em> markiert werden – er wird beim Werfen übersprungen und automatisch ans Ende sortiert.</li>
           </ul>
 
-          <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">3. Meldungen an die Turnierleitung</h3>
+          <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">3. Typische Spielmodi (301 &amp; 501)</h3>
+          <div class="table-wrap" style="margin-bottom:12px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <table class="rank-table" style="font-size:0.84rem;">
+              <thead>
+                <tr><th>Modus</th><th>Checkout-Regel</th><th>Empfohlen für</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>301 Single Out (S.O.)</strong></td><td>Jedes beliebige Feld beendet das Leg auf exakt 0.</td><td>Anfänger, gemischte Gruppen, schnelle Runden</td></tr>
+                <tr><td><strong>301 Master Out (M.O.)</strong></td><td>Finish über Doppel, Triple oder Bullseye.</td><td>Klassiker beim E-Dart-Kratzer</td></tr>
+                <tr><td><strong>501 Double Out (D.O.)</strong></td><td>Finish ausschließlich über Doppel oder Bullseye.</td><td>Steeldart &amp; erfahrene Vereinsspieler</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">4. Sonderfälle &amp; bewährte Hausregeln</h3>
+          <ul style="padding-left:20px; margin-bottom:12px; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>Gleichstand bei Restpunkten:</strong> Haben am Ende zwei Spieler exakt dieselben Restpunkte, entscheidet üblicherweise 1 Dart auf Bullseye (<em>Sudden Death</em>) – oder nach Hausregel erhalten beide einen Kratzer.</li>
+            <li><strong>Späteinsteiger:</strong> Wer erst ab Runde 2 oder 3 dazukommt, kann von der Turnierleitung mit Start-Kratzern (z. B. 1 oder 2) fair ins laufende Turnier aufgenommen werden.</li>
+            <li><strong>Ungerade Spielerzahl:</strong> Geht die Teilnehmerzahl nicht glatt auf, verteilt die App die Gruppen automatisch gleichmäßig (z. B. 4er- und 5er-Gruppen).</li>
+            <li><strong>2er-Finale:</strong> Sind nur noch 2 Spieler im Turnier, spielen sie Kopf-an-Kopf, bis einer alle Leben verliert (nach Hausregel im Finale gerne Best of 3 Legs).</li>
+          </ul>
+
+          <h3 style="color:var(--green); font-size:1rem; margin:12px 0 6px;">5. Meldungen &amp; Richtwert Turnierdauer</h3>
           <ul style="padding-left:20px; display:flex; flex-direction:column; gap:6px;">
             <li><strong>✓ Bereit:</strong> Im Board-Rechner können die Spieler kurz melden, dass alle am Board stehen. Mit dem ersten Wurf schaltet die Anzeige automatisch wieder auf <em>Aktiv</em>.</li>
             <li><strong>🙋 Hilfe:</strong> Bei Rückfragen oder Problemen am Board kann die Turnierleitung direkt angefordert werden.</li>
+            <li><strong>Richtwert Dauer:</strong> Mit 16 bis 20 Spielern an 4 Boards dauert ein Kratzer-Turnier (301 M.O., 4 Leben) meist rund <strong>2,5 bis 3,5 Stunden</strong>.</li>
           </ul>
         `;
       }
