@@ -874,7 +874,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.22</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.23</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
         <span class="status-pill free" id="headerViewerCountBadge" style="display:none; margin-left:4px;" title="Aktive Zuschauer (Nur-Lesen-Tabs in den letzten 2 Minuten)">👁️ 0 Zuschauer</span>
@@ -1571,7 +1571,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.22';
+    const APP_VERSION = 'v5.23';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2871,10 +2871,8 @@
       if (!pts.length) return '';
       if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
       let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const p0 = pts[i], p1 = pts[i + 1];
-        const cx = (p0.x + p1.x) / 2;
-        d += ` C ${cx.toFixed(1)} ${p0.y.toFixed(1)}, ${cx.toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        d += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
       }
       return d;
     }
@@ -2899,8 +2897,8 @@
       const xOf = (t) => padL + (t / maxTurns) * plotW;
       const yOf = (v) => padT + (1 - Math.max(0, Math.min(yMax, v)) / yMax) * plotH;
 
-      // Grid lines
-      const yTicks = [0, 100, 200, 300, 400, 500].filter(v => v <= yMax);
+      // Grid lines (skip 100er tick if it is too close to yMax, e.g. 300 vs. 301)
+      const yTicks = [0, 100, 200, 300, 400, 500, 700, 1000].filter(v => v < yMax && (yMax - v) >= 25);
       if (!yTicks.includes(yMax)) yTicks.push(yMax);
       const gridSvg = yTicks.map(v => {
         const y = yOf(v).toFixed(1);
