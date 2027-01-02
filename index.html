@@ -862,7 +862,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.20</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.21</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
         <span class="status-pill free" id="headerViewerCountBadge" style="display:none; margin-left:4px;" title="Aktive Zuschauer (Nur-Lesen-Tabs in den letzten 2 Minuten)">👁️ 0 Zuschauer</span>
@@ -1559,7 +1559,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.20';
+    const APP_VERSION = 'v5.21';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2864,12 +2864,31 @@
       const log = Array.isArray(item.throwLog) ? item.throwLog : [];
       if (csvBtn) csvBtn.style.display = log.length ? 'inline-flex' : 'none';
 
-      // Count throws (Aufnahmen) per player from throwLog
-      const throwCountByPlayer = new Map();
+      // Count darts per player from throwLog (fallback: 3 darts per entry if single darts not recorded)
+      const dartCountByPlayer = new Map();
       log.forEach(r => {
         const pn = String(r.playerName || '').trim();
-        if (pn) throwCountByPlayer.set(pn, (throwCountByPlayer.get(pn) || 0) + 1);
+        if (!pn) return;
+        let dartsInTurn = 3;
+        if (r.darts && String(r.darts).trim() !== '' && String(r.darts).trim() !== '–') {
+          const parsedDarts = String(r.darts).split(/[·,;]+/).map(s => s.trim()).filter(Boolean);
+          if (parsedDarts.length > 0) dartsInTurn = parsedDarts.length;
+        }
+        dartCountByPlayer.set(pn, (dartCountByPlayer.get(pn) || 0) + dartsInTurn);
       });
+
+      // Also check liveScoring.scores if available for exact darts count (e.g. checkout modal 1/2/3 darts)
+      if (state.matches && state.matches.length) {
+        const liveMatch = state.matches.find(x => x.board === item.board && (x.wave || 1) === item.wave && state.currentRound === item.round);
+        if (liveMatch && liveMatch.liveScoring && liveMatch.liveScoring.scores) {
+          Object.entries(liveMatch.liveScoring.scores).forEach(([pid, sc]) => {
+            const pObj = getPlayerById(pid);
+            if (pObj && sc && typeof sc.darts === 'number' && sc.darts > 0) {
+              dartCountByPlayer.set(pObj.name, sc.darts);
+            }
+          });
+        }
+      }
 
       // Build ranking rows from resultsText or live scores
       const scratchSet = new Set(item.scratches && item.scratches !== '–' ? item.scratches.split(',').map(s => s.trim()).filter(Boolean) : []);
@@ -2877,14 +2896,14 @@
       const rankingHtml = rankingParts.length && rankingParts[0] !== '–'
         ? `<div class="table-wrap" style="margin-bottom:14px; border:1px solid var(--border); border-radius:var(--radius-sm);">
             <table class="rank-table" style="font-size:0.86rem;">
-              <thead><tr><th>Platz</th><th>Spieler &amp; Ergebnis</th><th>Würfe</th><th>Status</th></tr></thead>
+              <thead><tr><th>Platz</th><th>Spieler &amp; Ergebnis</th><th>Darts</th><th>Status</th></tr></thead>
               <tbody>
                 ${rankingParts.map((part, idx) => {
                   const clean = part.replace(/^\d+\.\s*/, '');
                   const nameOnly = clean.split(':')[0].trim();
                   const isSc = scratchSet.has(nameOnly);
-                  const wCount = throwCountByPlayer.get(nameOnly) ?? 0;
-                  return `<tr><td><strong>#${idx + 1}</strong></td><td>${escapeHtml(clean)}</td><td><strong>${wCount}</strong></td><td>${isSc ? '<span class="scratch-tag">✕ Kratzer</span>' : (idx === 0 ? '<span class="status-pill done">Sieger</span>' : '<span class="status-pill free">Sicher</span>')}</td></tr>`;
+                  const dCount = dartCountByPlayer.get(nameOnly) ?? 0;
+                  return `<tr><td><strong>#${idx + 1}</strong></td><td>${escapeHtml(clean)}</td><td><strong>${dCount}</strong></td><td>${isSc ? '<span class="scratch-tag">✕ Kratzer</span>' : (idx === 0 ? '<span class="status-pill done">Sieger</span>' : '<span class="status-pill free">Sicher</span>')}</td></tr>`;
                 }).join('')}
               </tbody>
             </table>
