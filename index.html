@@ -571,6 +571,18 @@
     .spec-rest-value { font-size: 1.55rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--green); line-height: 1.15; }
     .spec-rest-preview { font-size: 0.8rem; font-weight: 700; color: var(--amber); }
     .spec-rest-preview.is-bust { color: var(--red); }
+    .traj-wrap { background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; }
+    .traj-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .traj-title { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .traj-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+    .traj-legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 600; color: var(--text-main); background: var(--bg-surface); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; }
+    .traj-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .traj-svg-box { position: relative; width: 100%; }
+    .traj-tooltip { position: absolute; top: 8px; pointer-events: none; background: rgba(19, 19, 20, 0.94); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.78rem; color: #e3e3e3; box-shadow: 0 8px 20px rgba(0,0,0,0.45); display: none; z-index: 5; min-width: 145px; }
+    [data-theme="light"] .traj-tooltip { background: rgba(255, 255, 255, 0.96); color: #1f1f1f; }
+    .traj-tt-title { font-weight: 800; margin-bottom: 4px; font-size: 0.76rem; color: var(--text-muted); }
+    .traj-tt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 1px 0; font-variant-numeric: tabular-nums; }
+    .traj-tt-left { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
     .spec-board-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 22px; background: var(--bg-base); border-bottom: 1px solid var(--border); flex-shrink: 0; }
     .spec-switch-btn { display: inline-flex; align-items: center; gap: 5px; background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-muted); padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
     .spec-switch-btn:hover { color: var(--text-main); border-color: var(--green); }
@@ -862,7 +874,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.21</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.22</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
         <span class="status-pill free" id="headerViewerCountBadge" style="display:none; margin-left:4px;" title="Aktive Zuschauer (Nur-Lesen-Tabs in den letzten 2 Minuten)">👁️ 0 Zuschauer</span>
@@ -1559,7 +1571,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.21';
+    const APP_VERSION = 'v5.22';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -2853,6 +2865,137 @@
       return parsed.map((x, idx) => `${idx + 1}. ${x.text}`).join(' | ');
     }
 
+    const TRAJ_COLORS = ['#22d3ee', '#c084fc', '#f472b6', '#fbbf24', '#4ade80', '#fb7185', '#60a5fa', '#a3e635'];
+
+    function buildSmoothSvgPath(pts) {
+      if (!pts.length) return '';
+      if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        const cx = (p0.x + p1.x) / 2;
+        d += ` C ${cx.toFixed(1)} ${p0.y.toFixed(1)}, ${cx.toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function buildTrajectoryChartHtml(log, startScore) {
+      if (!Array.isArray(log) || !log.length) return '';
+      const playerSeries = new Map();
+      log.forEach(r => {
+        const pn = String(r.playerName || '').trim();
+        if (!pn) return;
+        if (!playerSeries.has(pn)) playerSeries.set(pn, [startScore]);
+        const rem = typeof r.remainingAfter === 'number' ? r.remainingAfter : Number(r.remainingAfter);
+        if (!isNaN(rem)) playerSeries.get(pn).push(rem);
+      });
+      const names = [...playerSeries.keys()];
+      if (!names.length) return '';
+
+      const maxTurns = Math.max(...[...playerSeries.values()].map(arr => arr.length - 1), 1);
+      const yMax = Math.max(startScore, ...[...playerSeries.values()].flat(), 100);
+      const W = 720, H = 200, padL = 42, padR = 16, padT = 14, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xOf = (t) => padL + (t / maxTurns) * plotW;
+      const yOf = (v) => padT + (1 - Math.max(0, Math.min(yMax, v)) / yMax) * plotH;
+
+      // Grid lines
+      const yTicks = [0, 100, 200, 300, 400, 500].filter(v => v <= yMax);
+      if (!yTicks.includes(yMax)) yTicks.push(yMax);
+      const gridSvg = yTicks.map(v => {
+        const y = yOf(v).toFixed(1);
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.7"/>
+                <text x="${padL - 8}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="10.5" font-weight="600">${v}</text>`;
+      }).join('');
+
+      const xTicksSvg = [];
+      for (let t = 0; t <= maxTurns; t++) {
+        const x = xOf(t).toFixed(1);
+        xTicksSvg.push(`<text x="${x}" y="${H - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">${t}</text>`);
+      }
+
+      const pathsSvg = names.map((name, idx) => {
+        const color = TRAJ_COLORS[idx % TRAJ_COLORS.length];
+        const vals = playerSeries.get(name);
+        const pts = vals.map((v, t) => ({ x: xOf(t), y: yOf(v) }));
+        return `<path d="${buildSmoothSvgPath(pts)}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>`;
+      }).join('');
+
+      const legendHtml = names.map((name, idx) => {
+        const color = TRAJ_COLORS[idx % TRAJ_COLORS.length];
+        return `<span class="traj-legend-item"><span class="traj-dot" style="background:${color};"></span>${escapeHtml(name)}</span>`;
+      }).join('');
+
+      const dataJson = escapeHtml(JSON.stringify({
+        maxTurns,
+        padL,
+        plotW,
+        W,
+        players: names.map((name, idx) => ({ name, color: TRAJ_COLORS[idx % TRAJ_COLORS.length], vals: playerSeries.get(name) }))
+      }));
+
+      return `<div class="traj-wrap">
+        <div class="traj-header">
+          <span class="traj-title">Score-Verlauf pro Aufnahme (Leg-Trajektorie)</span>
+          <div class="traj-legend">${legendHtml}</div>
+        </div>
+        <div class="traj-svg-box" data-traj="${dataJson}" onmousemove="handleTrajHover(event, this)" onmouseleave="hideTrajHover(this)">
+          <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+            ${gridSvg}
+            ${xTicksSvg.join('')}
+            ${pathsSvg}
+            <line class="traj-cursor" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--text-muted)" stroke-width="1.2" stroke-dasharray="4 4" style="display:none;"/>
+          </svg>
+          <div class="traj-tooltip"></div>
+        </div>
+      </div>`;
+    }
+
+    function handleTrajHover(ev, box) {
+      try {
+        const raw = box.getAttribute('data-traj');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        const rect = box.getBoundingClientRect();
+        const relX = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * data.W;
+        const norm = (relX - data.padL) / Math.max(1, data.plotW);
+        const turn = Math.max(0, Math.min(data.maxTurns, Math.round(norm * data.maxTurns)));
+        const cursorX = data.padL + (turn / Math.max(1, data.maxTurns)) * data.plotW;
+
+        const cursor = box.querySelector('.traj-cursor');
+        if (cursor) {
+          cursor.setAttribute('x1', cursorX.toFixed(1));
+          cursor.setAttribute('x2', cursorX.toFixed(1));
+          cursor.style.display = 'block';
+        }
+
+        const tt = box.querySelector('.traj-tooltip');
+        if (tt) {
+          const rows = data.players.map(p => {
+            const val = p.vals[Math.min(turn, p.vals.length - 1)];
+            return `<div class="traj-tt-row"><span class="traj-tt-left"><span class="traj-dot" style="background:${p.color};"></span>${escapeHtml(p.name)}</span><strong>${val}</strong></div>`;
+          }).join('');
+          tt.innerHTML = `<div class="traj-tt-title">Aufnahme ${turn}</div>${rows}`;
+          tt.style.display = 'block';
+          const pct = cursorX / data.W;
+          if (pct > 0.65) {
+            tt.style.left = 'auto';
+            tt.style.right = ((1 - pct) * 100 + 2) + '%';
+          } else {
+            tt.style.right = 'auto';
+            tt.style.left = (pct * 100 + 2) + '%';
+          }
+        }
+      } catch (e) {}
+    }
+
+    function hideTrajHover(box) {
+      const cursor = box.querySelector('.traj-cursor');
+      const tt = box.querySelector('.traj-tooltip');
+      if (cursor) cursor.style.display = 'none';
+      if (tt) tt.style.display = 'none';
+    }
+
     function openMatchDetailModal(cacheIdx) {
       const item = lastHistoryMatchesCache[cacheIdx];
       if (!item) return;
@@ -2922,7 +3065,13 @@
            </div>`
         : `<div style="padding:14px; text-align:center; color:var(--text-muted); font-size:0.86rem; background:var(--bg-base); border:1px solid var(--border); border-radius:var(--radius-sm);">Für dieses Spiel wurden keine Einzelwürfe aufgezeichnet.</div>`;
 
-      if (bodyEl) bodyEl.innerHTML = rankingHtml + logHtml;
+      let inferredStart = state.settings.startScore || 501;
+      if (log.length > 0 && log[0] && typeof log[0].remainingAfter === 'number') {
+        const firstSum = log[0].remainingAfter + (log[0].bust ? 0 : (Number(log[0].points) || 0));
+        if (firstSum > 0) inferredStart = firstSum;
+      }
+      const trajHtml = buildTrajectoryChartHtml(log, inferredStart);
+      if (bodyEl) bodyEl.innerHTML = rankingHtml + trajHtml + logHtml;
       document.getElementById('matchDetailModal').classList.add('open');
     }
 
