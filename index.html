@@ -778,6 +778,12 @@
     .scorer-status-badge.done { background: var(--bg-surface-2); color: var(--text-muted); border-color: var(--border); }
     .scorer-status-badge.scratch { background: var(--red-glow); color: var(--red); border-color: rgba(242, 139, 130, 0.55); }
     .scorer-player-card.is-scratch { border-color: var(--red); background: var(--red-glow); }
+    .scorer-player-card.is-tie { border-color: var(--amber); background: var(--amber-glow); box-shadow: 0 0 0 2px var(--amber-glow); }
+    .scorer-status-badge.tie { background: var(--amber-glow); color: var(--amber); border-color: rgba(253, 214, 99, 0.65); }
+    .scorer-tie-banner { background: var(--amber-glow); border: 1px solid rgba(253, 214, 99, 0.65); border-radius: var(--radius); padding: 12px 14px; display: none; flex-direction: column; gap: 8px; }
+    .scorer-tie-banner.active { display: flex; }
+    .scorer-tie-title { font-size: 0.9rem; font-weight: 800; color: var(--amber); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .scorer-tie-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .scorer-player-card.is-checked { border-color: var(--green); }
     .scorer-summary-bar { display: none; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; gap: 8px; flex-direction: column; }
     .scorer-summary-bar.active { display: flex; }
@@ -874,7 +880,7 @@
         </div>
         <div>
           <h1>Dart Kratzer-Turnier</h1>
-          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.24</span></p>
+          <p>Schwarzwald-Edition • Leben-System • <span id="appVersionBadge" style="font-weight:700; color:var(--green);">v5.25</span></p>
         </div>
         <span class="status-pill done" id="headerLiveBadge" style="display:none; margin-left:6px;">● Live verbunden</span>
         <span class="status-pill free" id="headerViewerCountBadge" style="display:none; margin-left:4px;" title="Aktive Zuschauer (Nur-Lesen-Tabs in den letzten 2 Minuten)">👁️ 0 Zuschauer</span>
@@ -1361,6 +1367,7 @@
 
     <div id="scorerPlayersGrid" class="scorer-players-grid"></div>
     <div id="scorerSummaryBar" class="scorer-summary-bar"></div>
+    <div id="scorerTieBanner" class="scorer-tie-banner"></div>
 
     <div class="scorer-calc-panel">
       <div class="scorer-mode-row">
@@ -1584,7 +1591,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = 'v5.24';
+    const APP_VERSION = 'v5.25';
     const STORAGE_KEY = 'dart_kratzer_turnier_v2';
     const THEME_KEY = 'dart_kratzer_theme';
     const MAX_PLAYERS = 128;
@@ -4028,6 +4035,12 @@
       scorerClearInput(); saveState(m.board); renderBoardScorer();
     }
 
+    function applyTieBreakerScratch(matchId, playerId) {
+      if (isReadOnlyMode) return;
+      toggleScratch(matchId, playerId);
+      renderBoardScorer();
+    }
+
     function applyLastTwoScratches() {
       const m = state.matches.find(x => x.id === activeScorerMatchId); if (!m) return;
       const live = getMatchLiveData(m);
@@ -4160,11 +4173,90 @@
         return `<div class="scorer-player-card ${act?'active':''} ${extraClass}" onclick="scorerSelectPlayer(${idx})">${badgeHtml}<div class="scorer-player-name">${escapeHtml(p?.name || 'Spieler')}</div>${legsHtml}<div class="scorer-player-rem" style="${bust?'color:var(--red);':''}">${bust?'BUST':rem}</div><div class="scorer-checkout">${co}</div><div class="scorer-meta">Avg ${avg} • Letzte: ${s.last}</div>${absentToggleBtn}</div>`;
       }).join('');
 
+      // Detect tie at the scratch cutoff (e.g., 2 players tied at 180 for the last scratch spot)
+      let tiedIds = new Set();
+      let tieScore = null;
+      let fixedScratchIds = new Set();
+      let extraScratchesNeeded = 0;
+      if (!m.isQuickMatch && live.legFinished && scratchCount > 0) {
+        const sortedForScratch = [...m.playerIds].sort((a, b) => {
+          const absA = absentIds.includes(a) ? 1 : 0;
+          const absB = absentIds.includes(b) ? 1 : 0;
+          if (absA !== absB) return absB - absA;
+          return (live.scores[b]?.remaining ?? 0) - (live.scores[a]?.remaining ?? 0);
+        });
+        const cutoffPid = sortedForScratch[scratchCount - 1];
+        const cutoffAbs = absentIds.includes(cutoffPid) ? 1 : 0;
+        const cutoffRem = live.scores[cutoffPid]?.remaining ?? 0;
+        if (cutoffAbs === 0) {
+          const sameGroup = sortedForScratch.filter(pid => !absentIds.includes(pid) && (live.scores[pid]?.remaining ?? 0) === cutoffRem);
+          if (sameGroup.length > 1) {
+            const strictlyWorse = sortedForScratch.filter(pid => {
+              const absP = absentIds.includes(pid) ? 1 : 0;
+              if (absP > cutoffAbs) return true;
+              if (absP < cutoffAbs) return false;
+              return (live.scores[pid]?.remaining ?? 0) > cutoffRem;
+            });
+            extraScratchesNeeded = Math.max(1, scratchCount - strictlyWorse.length);
+            if (extraScratchesNeeded < sameGroup.length) {
+              tiedIds = new Set(sameGroup);
+              tieScore = cutoffRem;
+              strictlyWorse.forEach(pid => fixedScratchIds.add(pid));
+            }
+          }
+        }
+      }
+
+      // Re-apply tie highlight on player cards if needed
+      if (tiedIds.size > 0) {
+        const cards = document.querySelectorAll('#scorerPlayersGrid .scorer-player-card');
+        m.playerIds.forEach((pid, idx) => {
+          const card = cards[idx];
+          if (!card) return;
+          if (tiedIds.has(pid)) {
+            card.classList.remove('is-scratch');
+            card.classList.add('is-tie');
+            const badge = card.querySelector('.scorer-status-badge');
+            if (badge) {
+              badge.className = 'scorer-status-badge tie';
+              badge.textContent = '⚖️ Stechen (Bull)';
+            }
+          }
+        });
+      }
+
+      const tieBanner = document.getElementById('scorerTieBanner');
+      if (tieBanner) {
+        if (tiedIds.size > 0) {
+          const tiedList = [...tiedIds];
+          const tiedNames = tiedList.map(pid => getPlayerById(pid)?.name || 'Spieler');
+          tieBanner.classList.add('active');
+          tieBanner.innerHTML = `
+            <div class="scorer-tie-title">⚖️ Gleichstand (Rest ${tieScore}): ${tiedNames.map(n => escapeHtml(n)).join(' &amp; ')} – bitte auf Bull auswerfen! (${extraScratchesNeeded} Kratzer offen)</div>
+            <div class="scorer-tie-actions">
+              ${tiedList.map(pid => {
+                const pName = getPlayerById(pid)?.name || 'Spieler';
+                const alreadySc = m.scratchedIds.includes(pid);
+                return `<button type="button" class="btn ${alreadySc ? 'btn-secondary' : 'btn-danger'} btn-sm" onclick="applyTieBreakerScratch('${m.id}', '${pid}')">${alreadySc ? '↩ Kratzer zurück' : '✕ Kratzer an ' + escapeHtml(pName)}</button>`;
+              }).join('')}
+            </div>`;
+        } else {
+          tieBanner.classList.remove('active');
+          tieBanner.innerHTML = '';
+        }
+      }
+
       const summaryBar = document.getElementById('scorerSummaryBar');
       if (summaryBar) {
         if (live.legFinished) {
           summaryBar.classList.add('active');
-          summaryBar.innerHTML = `<div class="scorer-summary-title">${m.isQuickMatch ? `Endstand – Schnellspiel (First to ${m.legsToWin || 1})` : 'Endstand & Kratzer-Verteilung'}</div><div class="scorer-summary-chips">${rankedIds.map((pid, i) => `<span class="scorer-summary-chip ${scratchSet.has(pid)?'scratch':(i===0?'first':'')}"><strong>${i+1}.</strong> ${escapeHtml(getPlayerById(pid)?.name || 'Spieler')} ${m.isQuickMatch ? `(${(m.quickLegs&&m.quickLegs[pid])||0} Legs)` : `(Rest ${live.scores[pid]?.remaining??0})${scratchSet.has(pid)?' ✕ Kratzer':''}`}</span>`).join('')}</div>`;
+          summaryBar.innerHTML = `<div class="scorer-summary-title">${m.isQuickMatch ? `Endstand – Schnellspiel (First to ${m.legsToWin || 1})` : 'Endstand & Kratzer-Verteilung'}</div><div class="scorer-summary-chips">${rankedIds.map((pid, i) => {
+            const isTied = tiedIds.has(pid);
+            const isSc = !isTied && (scratchSet.has(pid) || fixedScratchIds.has(pid));
+            const cls = isTied ? 'scratch' : (isSc ? 'scratch' : (i === 0 ? 'first' : ''));
+            const tag = isTied ? ' ⚖️ Bull' : (isSc ? ' ✕ Kratzer' : '');
+            return `<span class="scorer-summary-chip ${cls}"><strong>${i+1}.</strong> ${escapeHtml(getPlayerById(pid)?.name || 'Spieler')} ${m.isQuickMatch ? `(${(m.quickLegs&&m.quickLegs[pid])||0} Legs)` : `(Rest ${live.scores[pid]?.remaining??0})${tag}`}</span>`;
+          }).join('')}</div>`;
         } else { summaryBar.classList.remove('active'); summaryBar.innerHTML = ''; }
       }
 
